@@ -1,6 +1,8 @@
 "use client";
 import { ResumeMetadata } from "@/hooks/use-resume";
 import { AppError } from "@/lib/errors";
+import { Plan } from "@/lib/generated/prisma";
+import { UsageSummaryItem } from "@/lib/subscription";
 import { createContext, useContext } from "react";
 import { MobileEditorMode } from "../components/editor-bottom-nav";
 import { AddStepInput, Step } from "../types/editor-resume.type";
@@ -51,6 +53,11 @@ export type EditorContext = {
     setColorHex: (colorHex: string) => void;
     setMobileSectionsOpen: (open: boolean) => void;
     updateResumeMetadata: (data: Partial<ResumeMetadata>) => void;
+  };
+  usage: {
+    currentPlan: Plan;
+    usageSummary: UsageSummaryItem[];
+    refresh: () => Promise<void>;
   };
 };
 
@@ -104,6 +111,11 @@ export const EditorContext = createContext<EditorContext>({
     atsScore: null,
     colorHex: "default",
     template: "aurora",
+  },
+  usage: {
+    currentPlan: "FREE",
+    usageSummary: [],
+    refresh: async () => {},
   },
 });
 

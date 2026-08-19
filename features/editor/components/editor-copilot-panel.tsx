@@ -1,6 +1,5 @@
 "use client";
 
-import { UpgradePrompt } from "@/components/upgrade-prompt";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -12,16 +11,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
+import { UpgradePrompt } from "@/components/upgrade-prompt";
 import {
   AIResultModal,
   AIResultModalData,
 } from "@/features/ai/components/ai-result-modal";
-import { getAIUsageSummary, getCurrentPlan } from "@/features/ai/actions/usage.action";
 import { AISuggestion } from "@/features/ai/prompts/suggestion.prompt";
 import { useModal } from "@/hooks/use-modal";
 import { useResumeAI } from "@/hooks/use-resume-ai";
 import useSimpleDebounce from "@/hooks/use-simple-debounce";
-import { UsageSummaryItem } from "@/lib/subscription";
 import { cn } from "@/lib/utils";
 import { useAISuggestionStore } from "@/store/ai-suggestions.store";
 import { Loader2, Lock, Sparkles, WandSparkles, Zap } from "lucide-react";
@@ -65,17 +63,18 @@ export function EditorCopilotPanel({
   const [isTailorModalOpen, setIsTailorModalOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState<string | undefined>();
-  const [upgradeUsage, setUpgradeUsage] = useState<{ used: number; limit: number } | undefined>();
-
-  const [usageSummary, setUsageSummary] = useState<UsageSummaryItem[]>([]);
-  const [isPro, setIsPro] = useState(false);
+  const [upgradeUsage, setUpgradeUsage] = useState<
+    { used: number; limit: number } | undefined
+  >();
 
   const {
+    usage: { currentPlan, usageSummary, refresh: refreshUsage },
     stepper: { steps },
     editorState: { updateResumeMetadata },
     resumeMetadata: { jobDescription: resumeJobDescription },
     setSteps,
   } = useEditorContext();
+  const isPro = currentPlan === "PRO" || currentPlan === "TEAM";
 
   const [applyingId, setApplyingId] = useState<string | null>(null);
   const { suggestions, isSuggesting } = useAISuggestionStore();
@@ -94,14 +93,14 @@ export function EditorCopilotPanel({
   });
 
   // Load plan & usage on mount
-  useEffect(() => {
-    Promise.all([getAIUsageSummary(), getCurrentPlan()]).then(
-      ([summary, plan]) => {
-        setUsageSummary(summary);
-        setIsPro(plan === "PRO" || plan === "TEAM");
-      },
-    );
-  }, []);
+  // useEffect(() => {
+  //   Promise.all([getAIUsageSummary(), getCurrentPlan()]).then(
+  //     ([summary, plan]) => {
+  //       setUsageSummary(summary);
+  //       setIsPro(plan === "PRO" || plan === "TEAM");
+  //     },
+  //   );
+  // }, []);
 
   useEffect(() => {
     if (debouncedJobDescription) {
@@ -115,13 +114,18 @@ export function EditorCopilotPanel({
     usageSummary.find((u) => u.feature === feature);
 
   /** Returns true and opens upgrade prompt if the action is blocked */
-  const guardAction = (feature: "REWRITE" | "TAILOR" | "SUGGESTIONS", label: string): boolean => {
+  const guardAction = (
+    feature: "REWRITE" | "TAILOR" | "SUGGESTIONS",
+    label: string,
+  ): boolean => {
     const usage = getUsageFor(feature);
     if (!usage) return false;
     if (usage.hardBlocked || usage.used >= usage.limit) {
       setUpgradeFeature(label);
       setUpgradeUsage(
-        usage.hardBlocked ? undefined : { used: usage.used, limit: usage.limit },
+        usage.hardBlocked
+          ? undefined
+          : { used: usage.used, limit: usage.limit },
       );
       setUpgradeOpen(true);
       return true;
@@ -156,7 +160,7 @@ export function EditorCopilotPanel({
     } finally {
       aiModal.setIsLoading(false);
       // Refresh usage after action
-      getAIUsageSummary().then(setUsageSummary);
+      await refreshUsage();
     }
   };
 
@@ -164,7 +168,7 @@ export function EditorCopilotPanel({
     if (!jobDescription.trim()) return;
     if (guardAction("SUGGESTIONS", "AI Suggestions")) return;
     getSuggestions(jobDescription).then(() => {
-      getAIUsageSummary().then(setUsageSummary);
+      refreshUsage();
     });
   };
 
@@ -190,7 +194,7 @@ export function EditorCopilotPanel({
       aiModal.close();
     } finally {
       aiModal.setIsLoading(false);
-      getAIUsageSummary().then(setUsageSummary);
+      await refreshUsage();
     }
   };
 
@@ -373,12 +377,14 @@ export function EditorCopilotPanel({
                     </div>
                     {/* Usage chip */}
                     {usage && !usage.hardBlocked && (
-                      <span className={cn(
-                        "shrink-0 text-[10px] font-semibold tabular-nums",
-                        usage.used >= usage.limit
-                          ? "text-destructive"
-                          : "text-muted-foreground",
-                      )}>
+                      <span
+                        className={cn(
+                          "shrink-0 text-[10px] font-semibold tabular-nums",
+                          usage.used >= usage.limit
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {usage.used}/{usage.limit}
                       </span>
                     )}
@@ -419,10 +425,14 @@ export function EditorCopilotPanel({
                     const u = getUsageFor("SUGGESTIONS");
                     if (!u || u.hardBlocked) return null;
                     return (
-                      <span className={cn(
-                        "text-[10px] font-semibold tabular-nums",
-                        u.used >= u.limit ? "text-destructive" : "text-muted-foreground",
-                      )}>
+                      <span
+                        className={cn(
+                          "text-[10px] font-semibold tabular-nums",
+                          u.used >= u.limit
+                            ? "text-destructive"
+                            : "text-muted-foreground",
+                        )}
+                      >
                         {u.used}/{u.limit} suggestions
                       </span>
                     );

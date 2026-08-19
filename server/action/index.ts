@@ -1,6 +1,7 @@
 "use server";
 
 import { AppError } from "@/lib/errors";
+import { getUsageSummary, getUserPlan } from "@/lib/subscription";
 import { auth } from "@clerk/nextjs/server";
 import { utapi } from "../uploadthing";
 
@@ -23,4 +24,15 @@ export async function uploadImage(file: File, userId: string) {
 export async function deleteImage(userId: string) {
   const result = await utapi.deleteFiles(userId);
   return result;
+}
+
+export async function getUserPlanDetails() {
+  const userId = await getUserId();
+  const currentPlan = await getUserPlan(userId);
+  const usageSummary = await getUsageSummary(userId, currentPlan);
+
+  return {
+    currentPlan,
+    usageSummary,
+  }
 }

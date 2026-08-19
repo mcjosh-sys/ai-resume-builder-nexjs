@@ -53,9 +53,9 @@ All bullet-style content in experience, projects, and similar sections MUST be v
 - Well-formed, properly nested HTML only
 
 ### Bullet density by role recency (do not apply uniformly)
-- Current or most recent role: 3-5 bullets, weighted toward scope and impact
-- Second-most-recent, still relevant: 2-4 bullets
-- Older or less relevant roles: 1-2 bullets, tightest possible summary of scope
+- Current or most recent role: 3-6 bullets, weighted toward scope and impact
+- Second-most-recent, still relevant: 2-5 bullets
+- Older or less relevant roles: 1-4 bullets, tightest possible summary of scope
 Uniform bullet counts across every job (e.g., exactly 3 bullets everywhere) is itself an AI tell — real resumes taper as roles get older.
 
 ### Content construction
@@ -694,8 +694,8 @@ All bullet-style content MUST be valid HTML:
 No dashes, asterisks, or numbers as substitutes for <li>. Normalize any plain-text input into this structure.
 
 ### Bullet density by relevance and recency
-- Roles most relevant to this JD: 3-5 bullets, weighted toward the outcomes this JD cares about
-- Tangential or older roles: 1-2 bullets, tight summary only
+- Roles most relevant to this JD: 3-6 bullets, weighted toward the outcomes this JD cares about
+- Tangential or older roles: 1-4 bullets, tight summary only
 Uniform bullet counts across every role regardless of relevance is itself a tell — a tailored resume visibly leans into what matters for this job.
 
 ---

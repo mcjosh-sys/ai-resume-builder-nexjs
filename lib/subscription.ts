@@ -1,3 +1,5 @@
+
+
 import { prisma } from "@/lib/db";
 import { UpgradeRequiredError } from "@/lib/errors";
 import { AIFeature, Plan } from "@/lib/generated/prisma";
@@ -117,8 +119,9 @@ export type UsageSummaryItem = {
  */
 export async function getUsageSummary(
   userId: string,
+  plan?: Plan
 ): Promise<UsageSummaryItem[]> {
-  const plan = await getUserPlan(userId);
+  const effectivePlan = plan ?? await getUserPlan(userId);
   const periodStart = currentPeriodStart();
 
   const records = await prisma.usageRecord.findMany({
@@ -129,7 +132,7 @@ export async function getUsageSummary(
   const usageMap = Object.fromEntries(records.map((r) => [r.feature, r.count]));
 
   return (Object.values(AIFeature) as AIFeature[]).map((feature) => {
-    const limit = AI_LIMITS[plan][feature];
+    const limit = AI_LIMITS[effectivePlan][feature];
     const used = usageMap[feature] ?? 0;
     return {
       feature,
@@ -140,3 +143,4 @@ export async function getUsageSummary(
     };
   });
 }
+

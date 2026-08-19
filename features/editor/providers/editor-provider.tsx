@@ -2,6 +2,9 @@
 
 import { useAppSearchParams } from "@/hooks/use-app-search-params";
 import { useResume } from "@/hooks/use-resume";
+import { Plan } from "@/lib/generated/prisma";
+import { UsageSummaryItem } from "@/lib/subscription";
+import { getUserPlanDetails } from "@/server/action";
 import { BaseProps } from "@/types/component.types";
 import { useEffect, useState } from "react";
 import { ImSpinner2 } from "react-icons/im";
@@ -25,10 +28,21 @@ export default function EditorProvider({ children }: BaseProps) {
   const [mobileSectionsOpen, setMobileSectionsOpen] = useState(false);
   const resume = useResume({ resumeId, defaultSteps: DEFAULT_STEPS });
   const stepper = useStepper(resume.steps);
+  const [usageDetails, setUsageDetails] = useState<{
+    currentPlan: Plan;
+    usageSummary: UsageSummaryItem[];
+  }>({
+    currentPlan: "FREE",
+    usageSummary: [],
+  });
 
   useEffect(() => {
     setValues({ id: resume.currentResumeId });
   }, [resume.currentResumeId]);
+
+  useEffect(() => {
+    getUserPlanDetails().then((res) => setUsageDetails(res));
+  }, []);
 
   useEffect(() => {
     const status = resume.error?.data?.status;
@@ -163,6 +177,10 @@ export default function EditorProvider({ children }: BaseProps) {
     }
   };
 
+  const refreshUsageDetails = async () => {
+    getUserPlanDetails().then((res) => setUsageDetails(res));
+  };
+
   return (
     <EditorContext.Provider
       value={{
@@ -207,6 +225,10 @@ export default function EditorProvider({ children }: BaseProps) {
           updateResumeMetadata: resume.updateResumeMetadata,
         },
         resumeMetadata: resume.metadata,
+        usage: {
+          ...usageDetails,
+          refresh: refreshUsageDetails,
+        },
       }}
     >
       {children}

@@ -42,6 +42,7 @@ export function EditorWorkspace({
     stepper,
     editorState,
     resumeMetadata: { colorHex },
+    usage: { currentPlan },
   } = useEditorContext();
   const {
     steps,
@@ -51,7 +52,8 @@ export function EditorWorkspace({
   } = stepper;
   const { updateResumeMetadata } = editorState;
 
-  const handleColorChange = (hex: string) => updateResumeMetadata({ colorHex: hex });
+  const handleColorChange = (hex: string) =>
+    updateResumeMetadata({ colorHex: hex });
 
   const enabledSteps = useMemo(
     () => steps.filter((step) => step.enabled !== false),
@@ -78,7 +80,9 @@ export function EditorWorkspace({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-background p-3 shadow-sm">
           <div>
             <h2 className="text-sm font-semibold">Resume Preview</h2>
-            <p className="text-xs text-muted-foreground">{template.name} template</p>
+            <p className="text-xs text-muted-foreground">
+              {template.name} template
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Color picker */}
@@ -115,6 +119,7 @@ export function EditorWorkspace({
             <TemplateSelector2
               selectedId={selectedTemplate}
               onSelect={onTemplateChange}
+              userPlan={currentPlan}
             />
           </div>
         </div>
