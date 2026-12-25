@@ -59,7 +59,7 @@ export function BannerTemplate({
             {fullName}
           </p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-xs text-neutral-500 mt-0.5">
             {data.jobTitle?.join?.(" · ")}
           </p>

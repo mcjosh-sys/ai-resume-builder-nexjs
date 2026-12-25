@@ -29,7 +29,7 @@ export function ChronicleTemplate({
               {fullName}
             </p>
           )}
-          {data.jobTitle?.length && (
+          {!!data.jobTitle?.length && (
             <p
               className={cn(
                 "text-sm font-semibold tracking-wider uppercase opacity-90",

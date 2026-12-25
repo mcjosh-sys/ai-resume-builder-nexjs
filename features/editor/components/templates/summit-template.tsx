@@ -32,7 +32,7 @@ export function SummitTemplate({
             {fullName}
           </p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-xs uppercase tracking-wider text-neutral-500 font-semibold">
             {data.jobTitle?.join?.(" | ")}
           </p>

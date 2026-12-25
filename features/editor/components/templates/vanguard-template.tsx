@@ -46,7 +46,7 @@ export function VanguardTemplate({
               {fullName}
             </p>
           )}
-          {data.jobTitle?.length && (
+          {!!data.jobTitle?.length && (
             <p
               className={cn(
                 "text-xs font-bold tracking-wider uppercase",

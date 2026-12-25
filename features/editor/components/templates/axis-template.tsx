@@ -38,7 +38,7 @@ export function AxisTemplate({ template, data }: ResumeTemplateRendererProps) {
             {fullName}
           </p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <div className="flex items-center gap-2">
             <div className={cn("h-0.5 w-8 rounded", accentBg)} />
             <p

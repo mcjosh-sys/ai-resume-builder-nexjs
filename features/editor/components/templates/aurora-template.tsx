@@ -18,7 +18,7 @@ export function AuroraTemplate({
       {/* Header is always first */}
       <header className="space-y-1">
         {fullName && <p className="text-2xl font-semibold">{fullName}</p>}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-sm text-muted-foreground">
             {data.jobTitle?.join?.(" · ")}
           </p>

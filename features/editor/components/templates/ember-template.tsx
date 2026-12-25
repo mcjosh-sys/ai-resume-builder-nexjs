@@ -17,7 +17,7 @@ export function EmberTemplate({ template, data }: ResumeTemplateRendererProps) {
         <div className="flex items-start justify-between gap-4">
           <div>
             {fullName && <p className="text-2xl font-semibold">{fullName}</p>}
-            {data.jobTitle?.length && (
+            {!!data.jobTitle?.length && (
               <p className="text-sm text-neutral-300 print:text-neutral-600">
                 {data.jobTitle?.join?.(" · ")}
               </p>

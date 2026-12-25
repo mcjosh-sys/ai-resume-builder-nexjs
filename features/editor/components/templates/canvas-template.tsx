@@ -86,7 +86,7 @@ export function CanvasTemplate({
             <p className="text-base font-bold text-white leading-tight">
               {fullName}
             </p>
-            {data.jobTitle?.length && (
+            {!!data.jobTitle?.length && (
               <p className="text-[11px] text-white opacity-70 mt-0.5">
                 {data.jobTitle?.join?.(" · ")}
               </p>

@@ -29,7 +29,7 @@ export function NovaTemplate({ template, data }: ResumeTemplateRendererProps) {
         {fullName && (
           <div>
             <p className="text-lg font-bold leading-tight">{fullName}</p>
-            {data.jobTitle?.length && (
+            {!!data.jobTitle?.length && (
               <p className="text-xs text-neutral-300 mt-0.5">
                 {data.jobTitle?.join?.(" · ")}
               </p>
