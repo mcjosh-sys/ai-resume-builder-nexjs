@@ -28,10 +28,14 @@ const SectionTypeMap: Record<string, $Enums.SectionType> = {
 export function parseResume(resume: RawResume): EditorResume {
   const steps = new Map<string, Step>();
   const addedStepIds = new Set<string>();
+  // Work on copies. DEFAULT_STEPS is shared module state: writing into it carried
+  // one resume's sections into the next resume parsed in the same process (the
+  // next PDF rendered on the server, or the next resume opened in the browser).
+  const defaults: Step[] = DEFAULT_STEPS.map((step) => ({ ...step }));
 
   // --- Summary (always first)
-  const headerStep = DEFAULT_STEPS.find((s) => s.id === "header")!;
-  const summaryStep = DEFAULT_STEPS.find((s) => s.id === "summary")!;
+  const headerStep = defaults.find((s) => s.id === "header")!;
+  const summaryStep = defaults.find((s) => s.id === "summary")!;
   summaryStep.data = {
     summary: resume?.summary ?? "",
   };
@@ -62,7 +66,7 @@ export function parseResume(resume: RawResume): EditorResume {
 
     switch (section.sectionType) {
       case "EDUCATION":
-        step = DEFAULT_STEPS.find((s) => s.id === "education")!;
+        step = defaults.find((s) => s.id === "education")!;
         step.data = {
           educations: (resume?.educations ?? []).map((edu) => ({
             ...edu,
@@ -73,7 +77,7 @@ export function parseResume(resume: RawResume): EditorResume {
         break;
 
       case "WORK_EXPERIENCE":
-        step = DEFAULT_STEPS.find((s) => s.id === "experience")!;
+        step = defaults.find((s) => s.id === "experience")!;
         step.data = {
           workExperiences: (resume?.workExperiences ?? []).map((exp) => ({
             ...exp,
@@ -84,12 +88,12 @@ export function parseResume(resume: RawResume): EditorResume {
         break;
 
       case "SKILLS":
-        step = DEFAULT_STEPS.find((s) => s.id === "skills")!;
+        step = defaults.find((s) => s.id === "skills")!;
         step.data = { skills: (resume?.skills as any) ?? [] };
         break;
 
       case "PROJECT":
-        step = DEFAULT_STEPS.find((s) => s.id === "projects")!;
+        step = defaults.find((s) => s.id === "projects")!;
         step.data = {
           projects: (resume?.projects ?? []).map((p) => ({
             ...p,
@@ -100,7 +104,7 @@ export function parseResume(resume: RawResume): EditorResume {
         break;
 
       case "CERTIFICATION":
-        step = DEFAULT_STEPS.find((s) => s.id === "certifications")!;
+        step = defaults.find((s) => s.id === "certifications")!;
         step.data = {
           certifications: (resume?.certifications ?? []).map((c) => ({
             ...c,
@@ -111,7 +115,7 @@ export function parseResume(resume: RawResume): EditorResume {
         break;
 
       case "AWARD":
-        step = DEFAULT_STEPS.find((s) => s.id === "awards")!;
+        step = defaults.find((s) => s.id === "awards")!;
         step.data = {
           awards: (resume?.awards ?? []).map((a) => ({
             ...a,
@@ -121,7 +125,7 @@ export function parseResume(resume: RawResume): EditorResume {
         break;
 
       case "LANGUAGE":
-        step = DEFAULT_STEPS.find((s) => s.id === "languages")!;
+        step = defaults.find((s) => s.id === "languages")!;
         step.data = { languages: (resume?.languages as any) ?? [] };
         break;
 
@@ -162,7 +166,7 @@ export function parseResume(resume: RawResume): EditorResume {
     }
   }
 
-  for (const step of DEFAULT_STEPS) {
+  for (const step of defaults) {
     if (!addedStepIds.has(step.id)) {
       steps.set(step.id, step);
     }
