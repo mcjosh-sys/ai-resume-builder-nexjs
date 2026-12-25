@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "bun run build:css && next dev --port 3600",
+    "dev": "bun run build:css && if [ -n \"$TERMUX_VERSION\" ]; then bun --bun node_modules/.bin/next dev --port 3600 --hostname localhost; else next dev --port 3600; fi",
     "build": "bunx prisma generate && bunx prisma migrate deploy && bun run build:css && next build",
     "start": "next start",
     "lint": "eslint",
     "shadcn:add": "bunx shadcn@latest add",
-    "build:css": "bunx tailwindcss -i ./app/globals.css -o ./public/css/main.css --minify"
+    "build:css": "bunx --bun tailwindcss -i ./app/globals.css -o ./public/css/main.css --minify"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
