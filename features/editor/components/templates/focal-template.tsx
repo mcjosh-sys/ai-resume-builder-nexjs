@@ -53,7 +53,7 @@ export function FocalTemplate({ template, data }: ResumeTemplateRendererProps) {
             {fullName}
           </p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-xs text-center text-neutral-500 mt-0.5">
             {data.jobTitle?.join?.(" | ")}
           </p>

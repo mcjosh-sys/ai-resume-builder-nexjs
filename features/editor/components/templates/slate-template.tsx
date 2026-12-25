@@ -16,7 +16,7 @@ export function SlateTemplate({ template, data }: ResumeTemplateRendererProps) {
         {fullName && (
           <p className="text-2xl font-bold tracking-tight">{fullName}</p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-sm text-neutral-600">
             {data.jobTitle?.join?.(" | ")}
           </p>

@@ -48,7 +48,7 @@ export function LedgerTemplate({
           {fullName && (
             <p className="text-xl font-bold text-neutral-900">{fullName}</p>
           )}
-          {data.jobTitle?.length && (
+          {!!data.jobTitle?.length && (
             <p className="text-xs text-neutral-500">
               {data.jobTitle?.join?.(" | ")}
             </p>

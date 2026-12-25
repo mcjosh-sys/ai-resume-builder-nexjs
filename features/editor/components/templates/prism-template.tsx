@@ -18,7 +18,7 @@ export function PrismTemplate({ template, data }: ResumeTemplateRendererProps) {
         {fullName && (
           <p className="text-2xl font-extrabold tracking-tight">{fullName}</p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-sm font-medium opacity-90 mt-0.5">
             {data.jobTitle?.join?.(" · ")}
           </p>

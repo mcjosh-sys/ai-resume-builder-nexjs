@@ -217,7 +217,7 @@ export function SageTemplate({ template, data }: ResumeTemplateRendererProps) {
       <header className="space-y-2 border-b pb-4">
         {fullName && <p className="text-2xl font-semibold">{fullName}</p>}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {data.jobTitle?.length && (
+          {!!data.jobTitle?.length && (
             <span className="rounded-full border px-2 py-0.5">
               {data.jobTitle?.join?.(" · ")}
             </span>

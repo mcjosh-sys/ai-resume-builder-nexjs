@@ -41,7 +41,7 @@ export function VelvetTemplate({
             {fullName}
           </p>
         )}
-        {data.jobTitle?.length && (
+        {!!data.jobTitle?.length && (
           <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">
             {data.jobTitle?.join?.(" · ")}
           </p>
