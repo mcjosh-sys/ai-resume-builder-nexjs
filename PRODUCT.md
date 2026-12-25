@@ -32,8 +32,10 @@ The AI never silently rewrites the page. Suggestions arrive as reviewable edits 
 - 15 resume templates: Aurora, Ember, Sage, Nova, Slate, Prism, Velvet, Axis, Banner, Canvas, Focal, Ledger, Chronicle, Summit, Vanguard. Per-resume colour theme and border style (squircle, rounded, square).
 - AI features and monthly limits: Free gets 1 suggestions run and unlimited bullet conversion; Pro gets 10 rewrites, 10 tailor-to-job runs and 20 suggestion runs per month, plus unlimited bullet conversion. Providers: Gemini, Groq, OpenRouter with fallback.
 - Plans: Free ($0: 2 resumes, 3 templates, default colour, unlimited PDF export). Pro ($9/month or $79/year: unlimited resumes, all templates, colours and border styles). Team is listed as coming soon and is not purchasable. Billing via Paystack; auth via Clerk.
-- The per-resume "ATS score" is a profile-completeness score (name, summary length, experience count, education, skills). It does not analyse the resume against applicant tracking systems and must not be described as doing so. The calculation exists (`calculateAtsScore` in `features/resume/actions/resume.actions.ts`) but its calls are commented out, so the score is currently never saved; the UI shows it only when a value exists, and marketing must not advertise it until it is switched back on.
-- Not built: importing from PDF or LinkedIn, ATS analysis, a free trial, team seats.
+- ATS check (free on every plan): a rule-based check in `features/ats/engine`, run in the browser as the user edits and again on the server when the resume is saved. It scores "ATS readiness" from 0 to 100 across contact details, sections and layout, experience (dates, bullets, numbers, verbs), writing, and, when a job description is pasted, keyword and job-title match against that posting. The copilot panel's "ATS check" tab lists each finding with a link to the section, and can add a missing keyword to Skills in one click. The score is saved in `Resume.atsScore`; resumes last saved before the check existed hold 0 and show no score until their next save.
+- What the ATS check is not: it does not run a real employer's ATS or predict a ranking. It checks what such systems are documented to need (extractable contact details, standard section headings, dated roles, one skill per entry, the posting's vocabulary) and flags two-column templates as a risk for older parsers. Describe it as a readiness check, never as a guarantee of passing a screen.
+- The AI part of the check is the existing Suggestions run: asking for edits from the ATS tab sends the check's findings with the resume and job description, and uses one suggestion run.
+- Not built: importing from PDF or LinkedIn, a free trial, team seats.
 - Resume templates and PDF output are product output, not app chrome. App redesigns must not change how resumes render in the preview or the PDF.
 - Light and dark themes, following the system setting by default, with a manual toggle.
 
@@ -51,7 +53,7 @@ The AI never silently rewrites the page. Suggestions arrive as reviewable edits 
 
 1. The user is the author. AI proposes, the user decides; every AI change is visible and reversible.
 2. Show the work, not the promise. Demonstrate the editor and real suggestions instead of making claims.
-3. Honest about limits. Name features by what they actually do (completeness score, monthly AI runs) and never imply capabilities that are not built.
+3. Honest about limits. Name features by what they actually do (ATS readiness check, monthly AI runs) and never imply capabilities that are not built.
 4. The resume is the hero. App chrome stays out of the way of the page being written.
 
 ## Accessibility & Inclusion

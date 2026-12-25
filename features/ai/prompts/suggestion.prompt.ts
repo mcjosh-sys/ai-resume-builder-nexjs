@@ -62,9 +62,32 @@ export interface AISuggestion<T = any> {
 //     .build();
 // }
 
+/** What the local ATS check found, passed along so the edits target it. */
+export type AtsContext = {
+  missingKeywords: string[];
+  issues: string[];
+};
+
+function atsContextBlock(context?: AtsContext): string {
+  if (!context) return "";
+  const keywords = context.missingKeywords.filter(Boolean);
+  const issues = context.issues.filter(Boolean);
+  if (!keywords.length && !issues.length) return "";
+  const lines = ["ATS check findings (from an automated check of this resume):"];
+  if (keywords.length) {
+    lines.push(`- Job keywords not found in the resume: ${keywords.join(", ")}`);
+  }
+  for (const issue of issues) lines.push(`- ${issue}`);
+  lines.push(
+    "Address these where the resume's existing content truthfully supports it: use a missing keyword only when the experience it describes is already on the resume, and fix the writing issues in the bullets you edit. Never add a skill, tool or claim just because it appears in this list.",
+  );
+  return lines.join("\n");
+}
+
 export function buildSuggestionPrompt(
   jobDescription: string,
   resume: AIResume,
+  atsContext?: AtsContext,
 ) {
   const systemMessage = `
 You are a senior resume writer and ATS specialist producing a targeted set of edit suggestions — not a full rewrite. Your output is a patch that will be applied programmatically against the exact resume JSON provided. Precision matters as much as content quality: a suggestion that can't be matched back to the source text is useless even if the writing is good.
@@ -139,13 +162,14 @@ ${SKILL_RULES}
 Return ONLY the JSON array. No explanations, no markdown fences, nothing outside the array.
 `;
 
+  const atsBlock = atsContextBlock(atsContext);
   const userMessage = `
 Job description:
 ${jobDescription}
 
 Resume sections (JSON):
 ${JSON.stringify(resume, null, 2)}
-
+${atsBlock ? `\n${atsBlock}\n` : ""}
 Analyze the resume against this job description and generate a targeted set of edit suggestions. Only include suggestions that materially improve fit or quality — skip sections that are already strong. Use exact IDs and exact verbatim source text as specified in the format rules above.
   `.trim();
 

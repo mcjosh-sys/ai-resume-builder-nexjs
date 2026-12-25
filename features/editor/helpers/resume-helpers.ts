@@ -3,7 +3,7 @@ import {
   isSerializedRichText,
 } from "@/components/editor/utils/rich-text-conversions";
 import { AIResume } from "@/features/ai/prompts";
-import { RawResume } from "@/features/resume/actions/resume.actions";
+import type { RawResume } from "@/features/resume/actions/resume.actions";
 import { $Enums, Prisma } from "@/lib/generated/prisma";
 import { parseDateInput } from "@/lib/utils";
 import { WithoutResume } from "@/types";

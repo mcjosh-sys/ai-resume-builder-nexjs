@@ -59,7 +59,7 @@ export function ResumesList({
           <span className="col-span-2">Resume</span>
           <span>Template</span>
           <span>
-            {resumes.some((r) => (r.atsScore ?? 0) > 0) ? "Completeness" : ""}
+            {resumes.some((r) => (r.atsScore ?? 0) > 0) ? "ATS readiness" : ""}
           </span>
           <span />
         </div>

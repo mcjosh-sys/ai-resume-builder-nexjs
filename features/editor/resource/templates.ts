@@ -5,6 +5,11 @@ export type ResumeTemplate = {
   accent: string;
   supportsPhoto?: boolean;
   noMargins?: boolean;
+  /**
+   * "columns" when the body sits in two columns (sidebar layouts). Used by the
+   * ATS check: some older parsers read across columns and mix up lines.
+   */
+  layout?: "single" | "columns";
   preview: {
     title: string;
     subtitle: string;
@@ -35,6 +40,7 @@ export const RESUME_TEMPLATES = Object.freeze([
   } as const,
   {
     id: "sage",
+    layout: "columns" as const,
     name: "Sage",
     description: "Minimal, editorial, and easy to scan.",
     accent: "bg-emerald-500",
@@ -45,6 +51,7 @@ export const RESUME_TEMPLATES = Object.freeze([
   },
   {
     id: "nova",
+    layout: "columns" as const,
     name: "Nova",
     supportsPhoto: true,
     description: "Two-column layout with a dark sidebar.",
@@ -99,6 +106,7 @@ export const RESUME_TEMPLATES = Object.freeze([
   } as const,
   {
     id: "banner",
+    layout: "columns" as const,
     name: "Banner",
     description:
       "Solid accent sidebar and top stripe with centered white header.",
@@ -111,6 +119,7 @@ export const RESUME_TEMPLATES = Object.freeze([
   } as const,
   {
     id: "canvas",
+    layout: "columns" as const,
     name: "Canvas",
     description:
       "Dark portrait sidebar with photo support and left-border experience entries.",
@@ -124,6 +133,7 @@ export const RESUME_TEMPLATES = Object.freeze([
   } as const,
   {
     id: "focal",
+    layout: "columns" as const,
     name: "Focal",
     description:
       "Centered header and contact row with chip skills and two-column body.",
