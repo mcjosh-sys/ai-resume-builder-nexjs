@@ -31,6 +31,7 @@ const PRO_INCLUDES: [string, string][] = [
   ["AI Suggestions", "20 a month"],
   ["AI Bullet Converter", "Unlimited"],
   ["PDF export", "Unlimited"],
+  ["ATS check", "Included"],
 ];
 
 const FREE_INCLUDES: [string, string][] = [
@@ -40,6 +41,7 @@ const FREE_INCLUDES: [string, string][] = [
   ["AI Suggestions", "1 a month"],
   ["AI Bullet Converter", "Unlimited"],
   ["PDF export", "Unlimited"],
+  ["ATS check", "Included"],
 ];
 
 const meterClass = "h-2 rounded-[2px] bg-border";

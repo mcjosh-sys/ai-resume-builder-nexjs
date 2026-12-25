@@ -211,13 +211,16 @@ Cut clean and plain; colour carries the hierarchy.
 - **Paper fields**: the shadcn input on a 1px `input` rule, with a mark-blue focus ring.
 
 ### Cards
-White paper with a 1px rule and 8px corners, no shadow. Never nested. Resume cards carry the tape measure when a completeness score exists.
+White paper with a 1px rule and 8px corners, no shadow. Never nested. Resume cards carry the tape measure when an ATS readiness score exists.
 
 ### Navigation
 A sticky cloth band 64px tall: the Bodoni wordmark "CV Copilot" on the left, chalk-muted links that turn chalk with an underline on hover, the tape action and theme toggle on the right. Below 768px the links move into a paper drop-down menu.
 
 ### Tape Measure (signature)
-A short yellow tape with 10px minor and 50px major ticks, a navy marker at the value, the remainder shaded, and a tabular numeric label. Exposed as `role="meter"` with its value, min and max. Used for completeness on resume cards and in the editor header, and as the full-width strip under the landing nav.
+A short yellow tape with 10px minor and 50px major ticks, a navy marker at the value, the remainder shaded, and a tabular numeric label. Exposed as `role="meter"` with its value, min and max. Used for ATS readiness on resume cards, in the editor header and in the copilot's ATS check, and as the full-width strip under the landing nav.
+
+### ATS Check
+A tab in the copilot panel. The score card shows the number in Kalam with the tape measure below it and one muted bar per category. Findings use the edit-marking language, never pin red: a solid mark-blue dot with "!" for a failing check, a mark-blue outlined dot for one worth improving, a success-green check for a pass, a muted info icon for notes. Fixes are sorted by points lost and each links to its section. Missing job keywords are dashed mark-blue chips with a plus that adds them to Skills; soft skills get a plain dashed chip with no plus, because they belong in the bullets. Found keywords are muted chips with a green check. The only button is the outline "Get AI edits for this job", so the tab adds no tape action.
 
 ### Chalk Marks (signature)
 Suggested edits never silently replace text. Removed text gets a 2px mark-blue strike (`.chalk-strike`); inserted text gets a 1.5px dashed mark-blue underline (`.chalk-insert`). Every suggestion carries a reason and its own Accept and Reject.
@@ -236,7 +239,7 @@ Each resume template is a cloth swatch in a navy shade with a pinked chalk edge 
 
 ### Don't:
 - **Don't** bring back testimonials, logo strips, user counts or outcome claims; none exist.
-- **Don't** call the completeness score an ATS analysis, and don't advertise it while it is not computed.
+- **Don't** promise that the ATS check gets a resume past a screen or predicts a ranking; call it a readiness check.
 - **Don't** use gradients, gradient text, glass or backdrop blur as decoration.
 - **Don't** add eyebrow labels above headings, or a coloured bar down one side of a card.
 - **Don't** use raw Tailwind palette colours (`gray-500`, `violet-600`) in app chrome; use the tokens. Raw palette classes belong to resume templates only.

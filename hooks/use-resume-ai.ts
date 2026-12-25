@@ -6,6 +6,7 @@ import {
 } from "@/features/ai/actions/rewrite.action";
 import { getAISuggestions } from "@/features/ai/actions/suggestion.action";
 import { AIResume } from "@/features/ai/prompts";
+import type { AtsContext } from "@/features/ai/prompts/suggestion.prompt";
 import { stepsToAIResume } from "@/features/editor/helpers/resume-helpers";
 import { Step } from "@/features/editor/types/editor-resume.type";
 import { AppError } from "@/lib/errors";
@@ -77,7 +78,10 @@ export function useResumeAI({ steps }: { steps: Step[] }) {
     }
   };
 
-  const getSuggestions = async (jobDescription: string) => {
+  const getSuggestions = async (
+    jobDescription: string,
+    atsContext?: AtsContext,
+  ) => {
     setIsSuggesting(true);
     setSuggestionError(null);
     try {
@@ -90,6 +94,7 @@ export function useResumeAI({ steps }: { steps: Step[] }) {
           ),
         ),
         jobDescription,
+        atsContext,
       );
       setSuggestions(response);
       if (!response?.length) {

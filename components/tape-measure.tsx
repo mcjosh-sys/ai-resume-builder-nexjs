@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 type TapeMeasureProps = {
   /** 0 to 100 */
   value: number;
-  /** Accessible name, e.g. "Completeness". */
+  /** Accessible name, e.g. "ATS readiness". */
   label: string;
   /** Show the numeric value beside the tape. */
   showValue?: boolean;
@@ -13,7 +13,7 @@ type TapeMeasureProps = {
 
 /**
  * The tailor's tape: a yellow measuring strip with centimetre ticks and a
- * chalk marker at the measured value. Used for the resume completeness score.
+ * chalk marker at the measured value. Used for the resume's ATS readiness score.
  */
 export function TapeMeasure({
   value,

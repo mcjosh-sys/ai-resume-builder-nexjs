@@ -151,8 +151,8 @@ export function ResumeCard({
     }
   };
 
-  // The score is stored as 0 until calculateAtsScore is switched back on in
-  // resume.actions.ts, so only a positive value is a real measurement.
+  // The ATS readiness score is saved with the resume. Resumes last saved before
+  // it existed still hold 0, so only a positive value is a real measurement.
   const hasScore = typeof resume.atsScore === "number" && resume.atsScore > 0;
 
   return (
@@ -212,11 +212,11 @@ export function ResumeCard({
                 className="text-xs font-medium text-muted-foreground"
                 aria-hidden="true"
               >
-                Completeness
+                ATS readiness
               </p>
               <TapeMeasure
                 size="sm"
-                label="Completeness"
+                label="ATS readiness"
                 value={resume.atsScore as number}
               />
             </div>
@@ -308,8 +308,8 @@ export function ResumeListItem({
     }
   };
 
-  // The score is stored as 0 until calculateAtsScore is switched back on in
-  // resume.actions.ts, so only a positive value is a real measurement.
+  // The ATS readiness score is saved with the resume. Resumes last saved before
+  // it existed still hold 0, so only a positive value is a real measurement.
   const hasScore = typeof resume.atsScore === "number" && resume.atsScore > 0;
 
   return (
@@ -359,11 +359,11 @@ export function ResumeListItem({
               className="text-xs text-muted-foreground sm:hidden"
               aria-hidden="true"
             >
-              Completeness
+              ATS readiness
             </span>
             <TapeMeasure
               size="sm"
-              label="Completeness"
+              label="ATS readiness"
               value={resume.atsScore as number}
               className="w-full max-w-44 sm:max-w-none"
             />
