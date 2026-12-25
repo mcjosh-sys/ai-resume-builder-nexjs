@@ -151,7 +151,9 @@ export function ResumeCard({
     }
   };
 
-  const hasScore = typeof resume.atsScore === "number";
+  // The score is stored as 0 until calculateAtsScore is switched back on in
+  // resume.actions.ts, so only a positive value is a real measurement.
+  const hasScore = typeof resume.atsScore === "number" && resume.atsScore > 0;
 
   return (
     <>
@@ -306,7 +308,9 @@ export function ResumeListItem({
     }
   };
 
-  const hasScore = typeof resume.atsScore === "number";
+  // The score is stored as 0 until calculateAtsScore is switched back on in
+  // resume.actions.ts, so only a positive value is a real measurement.
+  const hasScore = typeof resume.atsScore === "number" && resume.atsScore > 0;
 
   return (
     <>

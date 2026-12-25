@@ -113,6 +113,8 @@ export type EditorResume = {
     colorHex: string;
     jobDescription: string;
     atsScore: number | null;
+    /** The name the user gave this resume (shown in the editor header). */
+    title?: string;
   };
 };
 

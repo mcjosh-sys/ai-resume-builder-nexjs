@@ -58,7 +58,9 @@ export function ResumesList({
         >
           <span className="col-span-2">Resume</span>
           <span>Template</span>
-          <span>Completeness</span>
+          <span>
+            {resumes.some((r) => (r.atsScore ?? 0) > 0) ? "Completeness" : ""}
+          </span>
           <span />
         </div>
         <ul className="divide-y">

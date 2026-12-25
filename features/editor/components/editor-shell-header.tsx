@@ -24,7 +24,7 @@ export function EditorShellHeader() {
   const {
     editorState,
     resumeState: { lastSaved, isSaving, hasUnsavedChanges },
-    resumeMetadata: { atsScore },
+    resumeMetadata: { atsScore, title },
     stepper: { steps },
   } = useEditorContext();
 
@@ -38,8 +38,10 @@ export function EditorShellHeader() {
     .filter(Boolean)
     .join(" ")
     .trim();
-  const resumeName = fullName || "Untitled resume";
-  const hasScore = typeof atsScore === "number";
+  const resumeName = title?.trim() || fullName || "Untitled resume";
+  // The score is stored as 0 until calculateAtsScore is switched back on in
+  // resume.actions.ts, so only a positive value is a real measurement.
+  const hasScore = typeof atsScore === "number" && atsScore > 0;
 
   const status = (
     <SaveStatus

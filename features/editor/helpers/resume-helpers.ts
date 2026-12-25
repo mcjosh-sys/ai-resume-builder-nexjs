@@ -176,6 +176,7 @@ export function parseResume(resume: RawResume): EditorResume {
       colorHex: resume.colorHex ?? "default",
       jobDescription: resume.jobDescription ?? "",
       atsScore: resume.atsScore ?? null,
+      title: resume.title ?? "",
     },
   };
 }

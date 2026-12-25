@@ -65,3 +65,32 @@ The cloth-and-tape first viewport with the self-drawing chalk strike on the pinn
 Items 2 and 6.
 
 disposition: fix
+
+## Verdict pass 2 (signed-in captures)
+
+Captured after sign-in against the current database (`ai-resume-builder-v2`): dashboard, all
+resumes, billing (light and dark, desktop and mobile) and the editor (edit and preview, light and
+dark, desktop and mobile).
+
+### verdict
+1. Mobile field: resolved (unchanged).
+2. Completeness score: unresolved, owner decision. New resumes store 0, so the editor header
+   showed a tape frozen at 0 that the revamp had introduced; the tape now renders only for a
+   positive score, on cards and in the header, and the empty table column heading is hidden.
+3. Pricing claim: resolved (unchanged).
+4. Pattern paper: resolved (unchanged).
+5. Swatch descriptions: resolved (unchanged).
+6. Signed-in captures: resolved. Cloth shell band, pattern-paper ground, Bodoni page titles, one
+   tape action per view and flat cards hold across dashboard, resumes, billing and editor; the
+   live preview stays a white neutral page inside the dark theme.
+
+Regressions found and fixed in this pass: the editor header named every resume "Untitled resume"
+(it read the person's name); it now shows the resume's own title.
+
+Outside scope, reported to the owner: the Aurora template prints a stray "0" when the job title
+is empty (`{data.jobTitle?.length && ...}` in `aurora-template.tsx`).
+
+### remaining
+Item 2 (owner decision on switching the score calculation back on).
+
+disposition: fix
