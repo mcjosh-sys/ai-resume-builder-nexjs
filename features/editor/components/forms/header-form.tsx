@@ -2,17 +2,6 @@
 
 import { ProfilePhotoSelector } from "@/components/profile-photo-selector";
 import {
-  Combobox,
-  ComboboxChip,
-  ComboboxChips,
-  ComboboxChipsInput,
-  ComboboxContent,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxValue,
-  useComboboxAnchor,
-} from "@/components/ui/combobox";
-import {
   Form,
   FormControl,
   FormField,
@@ -23,14 +12,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { headerSchema, HeaderValues } from "@/lib/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
 import { FormCompProps } from "../../types/editor-resume.type";
+import { JobTitleField } from "./job-title-field";
 
-const CREATE_NEW = "__create_new__";
-
-function _HeaderForm({ data, onChange }: FormCompProps<"header">) {
+function _HeaderForm({
+  data,
+  onChange,
+  experienceTitles,
+}: FormCompProps<"header"> & { experienceTitles: string[] }) {
   const form = useForm<HeaderValues>({
     resolver: zodResolver(headerSchema),
     defaultValues: {
@@ -44,34 +36,6 @@ function _HeaderForm({ data, onChange }: FormCompProps<"header">) {
       photo: undefined,
     },
   });
-
-  const [jobTitleInput, setJobTitleInput] = useState("");
-  const [jobTitles, setJobTitles] = useState<string[]>([]);
-  const showCreate =
-    jobTitleInput.trim().length > 0 &&
-    !data.jobTitle?.some(
-      (t) => t.toLowerCase() === jobTitleInput.trim().toLowerCase(),
-    );
-
-  const anchor = useComboboxAnchor();
-
-  const handleJobTitleChange = (
-    field: { onChange: (value: string[]) => void },
-    value: string[],
-  ) => {
-    let updated = [...value];
-
-    let lastValue = updated[updated.length - 1];
-
-    if (lastValue === CREATE_NEW) {
-      const cleanValue = jobTitleInput.trim();
-      setJobTitles((prev) => [...prev, cleanValue]);
-
-      updated[updated.length - 1] = cleanValue;
-    }
-
-    field.onChange(updated);
-  };
 
   useEffect(() => {
     const subscription = form.watch(async (value) => {
@@ -140,19 +104,6 @@ function _HeaderForm({ data, onChange }: FormCompProps<"header">) {
               )}
             />
           </div>
-          {/* <FormField
-            control={form.control}
-            name="jobTitle"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Job title</FormLabel>
-                <FormControl>
-                  <Input {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          /> */}
           <FormField
             control={form.control}
             name="jobTitle"
@@ -160,44 +111,11 @@ function _HeaderForm({ data, onChange }: FormCompProps<"header">) {
               <FormItem>
                 <FormLabel>Job title</FormLabel>
                 <FormControl>
-                  <Combobox
-                    multiple
-                    autoHighlight
-                    value={field.value}
-                    items={jobTitles}
-                    onInputValueChange={setJobTitleInput}
-                    onValueChange={(value) =>
-                      handleJobTitleChange(field, value)
-                    }
-                  >
-                    <ComboboxChips ref={anchor} className="w-full">
-                      <ComboboxValue>
-                        {(values) => (
-                          <Fragment>
-                            {values.map((value: string) => (
-                              <ComboboxChip key={value}>{value}</ComboboxChip>
-                            ))}
-                            <ComboboxChipsInput />
-                          </Fragment>
-                        )}
-                      </ComboboxValue>
-                    </ComboboxChips>
-                    <ComboboxContent anchor={anchor}>
-                      {/* <ComboboxEmpty>Type to search...</ComboboxEmpty> */}
-                      <ComboboxList>
-                        {(item) => (
-                          <ComboboxItem key={item} value={item}>
-                            {item}
-                          </ComboboxItem>
-                        )}
-                      </ComboboxList>
-                      {showCreate && (
-                        <ComboboxItem value={CREATE_NEW}>
-                          Create "{jobTitleInput}"
-                        </ComboboxItem>
-                      )}
-                    </ComboboxContent>
-                  </Combobox>
+                  <JobTitleField
+                    value={field.value ?? []}
+                    onChange={field.onChange}
+                    experienceTitles={experienceTitles}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -286,6 +204,16 @@ export const HeaderForm = () => {
   if (stepper.current?.id !== "header") return null;
 
   const data = stepper.steps.find((section) => section.id === "header")?.data;
+  const experience = stepper.steps.find((section) => section.id === "experience");
+  const experienceTitles = (experience?.data?.workExperiences ?? [])
+    .map((item) => item.position ?? "")
+    .filter((position) => position.trim().length > 0);
 
-  return <_HeaderForm data={data ?? {}} onChange={updateSection} />;
+  return (
+    <_HeaderForm
+      data={data ?? {}}
+      onChange={updateSection}
+      experienceTitles={experienceTitles}
+    />
+  );
 };
