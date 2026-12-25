@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/hooks/use-modal";
+import { cn } from "@/lib/utils";
 import { useMemo, useState } from "react";
 
 import { Step } from "../types/editor-resume.type";
@@ -76,9 +77,9 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
     <Dialog open={modal.isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Add Section</DialogTitle>
+          <DialogTitle>Add a section</DialogTitle>
           <DialogDescription>
-            Create a custom section and choose how it appears in the editor.
+            Name a custom section, such as publications or volunteering.
           </DialogDescription>
         </DialogHeader>
 
@@ -95,7 +96,12 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="section-sidebar-desc">Sidebar description</Label>
+            <Label htmlFor="section-sidebar-desc">
+              Short description{" "}
+              <span className="font-normal text-muted-foreground">
+                (optional, shown in the section list)
+              </span>
+            </Label>
             <Input
               id="section-sidebar-desc"
               placeholder="Books, journals"
@@ -105,7 +111,12 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="section-desc">Editor description</Label>
+            <Label htmlFor="section-desc">
+              Editor hint{" "}
+              <span className="font-normal text-muted-foreground">
+                (optional)
+              </span>
+            </Label>
             <Input
               id="section-desc"
               placeholder="Add publications relevant to your role"
@@ -115,8 +126,12 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
           </div>
 
           <div className="space-y-2">
-            <Label>Icon</Label>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Label id="section-icon-label">Icon</Label>
+            <div
+              role="group"
+              aria-labelledby="section-icon-label"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
               {ICON_OPTIONS.map((option) => {
                 const Icon = option.icon;
                 const isSelected = option.id === selectedIconId;
@@ -125,15 +140,16 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
                   <button
                     key={option.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => setSelectedIconId(option.id)}
-                    className={[
+                    className={cn(
                       "flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors",
                       isSelected
-                        ? "border-primary bg-primary/10 text-primary"
-                        : "hover:border-muted-foreground/50",
-                    ].join(" ")}
+                        ? "border-primary bg-accent font-semibold text-accent-foreground"
+                        : "hover:border-muted-foreground/50 hover:bg-muted/50",
+                    )}
                   >
-                    <Icon className="size-4" />
+                    <Icon className="size-4 shrink-0" />
                     <span className="truncate">{option.label}</span>
                   </button>
                 );
@@ -151,7 +167,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
             Cancel
           </Button>
           <Button type="button" onClick={handleSubmit} disabled={!title.trim()}>
-            Add Section
+            Add section
           </Button>
         </DialogFooter>
       </DialogContent>

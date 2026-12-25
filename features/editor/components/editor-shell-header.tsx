@@ -1,97 +1,154 @@
 "use client";
 
 import { DownloadPdfButton } from "@/components/download-pdf-button";
+import { TapeMeasure } from "@/components/tape-measure";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useFromNow } from "@/hooks/use-from-now";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, Loader2, Menu, Redo2, Save, Undo2 } from "lucide-react";
+import { Download, Loader2, Menu, Redo2, Save, Undo2 } from "lucide-react";
 import { ComponentProps } from "react";
 import { useEditorContext } from "../contexts/editor-context";
+
+/** Ghost controls on the cloth band: chalk text, faint chalk wash on hover. */
+const CHALK_GHOST =
+  "text-chalk hover:bg-chalk/10 hover:text-chalk dark:hover:bg-chalk/10";
+
+/** Theme toggle restyled as a chalk control for the cloth band. */
+const CHALK_THEME_TOGGLE =
+  "text-chalk hover:bg-chalk/10 hover:text-chalk dark:hover:bg-chalk/10";
 
 export function EditorShellHeader() {
   const {
     editorState,
-    resumeState: { lastSaved, isSaving },
+    resumeState: { lastSaved, isSaving, hasUnsavedChanges },
+    resumeMetadata: { atsScore },
     stepper: { steps },
-    currentResumeId,
   } = useEditorContext();
 
   const { selectedTemplate, colorHex } = editorState;
   const sidebar = useSidebar();
   const fromNow = useFromNow(lastSaved);
 
+  const header = steps.find((step) => step.id === "header");
+  const headerData = header?.id === "header" ? header.data : undefined;
+  const fullName = [headerData?.firstName, headerData?.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const resumeName = fullName || "Untitled resume";
+  const hasScore = typeof atsScore === "number";
+
+  const status = (
+    <SaveStatus
+      isSaving={isSaving}
+      hasUnsavedChanges={hasUnsavedChanges}
+      lastSaved={lastSaved}
+      fromNow={fromNow}
+    />
+  );
+
   return (
     <>
-      {/* ── Mobile header (< xm breakpoint) ── */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm xm:hidden">
-        <div className="flex items-center justify-between px-3 py-2.5">
-          <div className="flex items-center gap-2">
+      {/* Mobile header (below the xm breakpoint) */}
+      <header className="bg-cloth sticky top-0 z-40 border-b border-cloth-line xm:hidden">
+        <div className="flex items-center justify-between gap-2 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="ghost"
               size="icon-sm"
               type="button"
               onClick={sidebar.toggleSidebar}
               aria-label="Open sections"
+              className={CHALK_GHOST}
             >
               <Menu className="size-5" />
             </Button>
-            <div>
-              <p className="text-base font-semibold leading-tight">My Resume</p>
-              <SaveStatusBadge isSaving={isSaving} fromNow={fromNow} compact />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold leading-tight text-chalk">
+                {resumeName}
+              </p>
+              {status}
             </div>
           </div>
-          <div className="flex items-center gap-0.5">
-            <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-0.5">
+            <ThemeToggle className={cn(CHALK_THEME_TOGGLE, "size-8")} />
             <UndoRedoButtons />
             <SaveButton
               variant="ghost"
               size="icon-sm"
-              aria-label="Save"
+              aria-label="Save changes"
+              className={CHALK_GHOST}
               iconOnly
             />
             <DownloadPdfButton
-              variant="ghost"
+              variant="tape"
               size="icon-sm"
               aria-label="Download PDF"
+              title="Download PDF"
               steps={steps}
               template={selectedTemplate}
               colorHex={colorHex}
               type="button"
+              className="ml-1"
             />
           </div>
         </div>
+        {hasScore && (
+          <div className="flex items-center gap-3 border-t border-cloth-line px-3 py-1.5">
+            <span className="shrink-0 text-xs text-chalk-muted">
+              Completeness
+            </span>
+            <TapeMeasure
+              value={atsScore}
+              label="Completeness"
+              size="sm"
+              className="flex-1 [&>span]:text-chalk"
+            />
+          </div>
+        )}
       </header>
 
-      {/* ── Desktop header (≥ xm breakpoint) ── */}
-      <header className="fixed h-16 inset-x-0 top-0 z-40 hidden border-b bg-background/95 backdrop-blur-sm xm:block">
-        <div className="flex h-full items-center justify-between px-6">
-          <div className="flex items-center gap-3">
-            <Logo link="/dashboard" />
-            <div aria-hidden="true" className="h-5 w-px bg-border" />
-            <div className="flex flex-col">
-              <p className="text-sm font-semibold leading-tight text-foreground">
-                My Resume
+      {/* Desktop header (xm breakpoint and up) */}
+      <header className="bg-cloth fixed inset-x-0 top-0 z-40 hidden h-16 border-b border-cloth-line xm:block">
+        <div className="flex h-full items-center justify-between gap-6 px-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <Logo link="/dashboard" className="text-chalk" />
+            <div aria-hidden="true" className="h-6 w-px bg-cloth-line" />
+            <div className="flex min-w-0 flex-col">
+              <p className="max-w-64 truncate text-sm font-semibold leading-tight text-chalk">
+                {resumeName}
               </p>
-              <SaveStatusBadge isSaving={isSaving} fromNow={fromNow} />
+              {status}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <div className="flex items-center rounded-lg border bg-muted/40 p-0.5">
-              <UndoRedoButtons showLabels />
-            </div>
-            <SaveButton variant="outline" />
+          <div className="flex shrink-0 items-center gap-2">
+            {hasScore && (
+              <div className="mr-2 hidden items-center gap-2.5 lg:flex">
+                <span className="text-xs text-chalk-muted">Completeness</span>
+                <TapeMeasure
+                  value={atsScore}
+                  label="Completeness"
+                  size="sm"
+                  className="w-36 [&>span]:text-chalk"
+                />
+              </div>
+            )}
+            <ThemeToggle className={CHALK_THEME_TOGGLE} />
+            <UndoRedoButtons showLabels />
+            <SaveButton variant="chalk" />
             <DownloadPdfButton
+              variant="tape"
               steps={steps}
               template={selectedTemplate}
               colorHex={colorHex}
               type="button"
             >
-              Download PDF
+              <Download className="size-4" />
+              <span>Download PDF</span>
             </DownloadPdfButton>
           </div>
         </div>
@@ -100,35 +157,30 @@ export function EditorShellHeader() {
   );
 }
 
-function SaveStatusBadge({
+function SaveStatus({
   isSaving,
+  hasUnsavedChanges,
+  lastSaved,
   fromNow,
-  compact = false,
 }: {
   isSaving: boolean;
+  hasUnsavedChanges: boolean;
+  lastSaved?: Date | null;
   fromNow: string | null;
-  compact?: boolean;
 }) {
-  if (!isSaving && !fromNow) return null;
+  let label: string | null = null;
+  if (isSaving) label = "Saving…";
+  else if (hasUnsavedChanges) label = "Unsaved changes";
+  else if (lastSaved) label = "Saved";
 
   return (
     <p
-      className={cn(
-        "flex items-center gap-1 text-muted-foreground",
-        compact ? "text-[11px]" : "text-xs",
-      )}
+      role="status"
+      aria-live="polite"
+      title={!isSaving && lastSaved && fromNow ? `Saved ${fromNow}` : undefined}
+      className="min-h-4 text-xs leading-4 text-chalk-muted"
     >
-      {isSaving ? (
-        <>
-          <Loader2 className="size-3 animate-spin text-primary" />
-          <span>Saving…</span>
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="size-3 text-emerald-500" />
-          <span>Saved {fromNow}</span>
-        </>
-      )}
+      {label}
     </p>
   );
 }
@@ -153,7 +205,7 @@ function SaveButton({
       ) : (
         <Save className="size-4" />
       )}
-      {!iconOnly && <span>Save</span>}
+      {!iconOnly && <span>Save changes</span>}
     </Button>
   );
 }
@@ -170,9 +222,10 @@ function UndoRedoButtons({ showLabels = false }: { showLabels?: boolean }) {
         title="Undo (Ctrl+Z)"
         disabled={!history.canUndo}
         onClick={history.undo}
+        className={CHALK_GHOST}
       >
         <Undo2 className="size-4 shrink-0" />
-        {showLabels && <span className="text-sm">Undo</span>}
+        {showLabels && <span className="hidden text-sm lg:inline">Undo</span>}
       </Button>
       <Button
         type="button"
@@ -182,9 +235,10 @@ function UndoRedoButtons({ showLabels = false }: { showLabels?: boolean }) {
         title="Redo (Ctrl+Shift+Z)"
         disabled={!history.canRedo}
         onClick={history.redo}
+        className={CHALK_GHOST}
       >
         <Redo2 className="size-4 shrink-0" />
-        {showLabels && <span className="text-sm">Redo</span>}
+        {showLabels && <span className="hidden text-sm lg:inline">Redo</span>}
       </Button>
     </div>
   );

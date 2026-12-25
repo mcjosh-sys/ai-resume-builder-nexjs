@@ -27,26 +27,24 @@ export function TemplateSelector({
               key={template.id}
               type="button"
               onClick={() => onSelect(template.id)}
+              aria-pressed={isSelected}
               className={cn(
-                "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition",
+                "flex w-full items-center gap-3 rounded-md border p-3 text-left transition-colors",
                 isSelected
-                  ? "border-blue-500 bg-blue-50/70"
-                  : "hover:border-muted-foreground/40",
+                  ? "border-primary bg-accent"
+                  : "hover:border-muted-foreground/40 hover:bg-muted/50",
               )}
             >
               <div
-                className={cn(
-                  "h-10 w-10 rounded-lg",
-                  template.accent,
-                  "opacity-80",
-                )}
+                aria-hidden="true"
+                className={cn("size-10 rounded-md", template.accent)}
               />
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <p className="text-sm font-semibold">{template.name}</p>
                   {template.supportsPhoto && (
-                    <span className="rounded-full border px-2 py-0.5 text-[10px] text-muted-foreground">
-                      Photo
+                    <span className="text-xs text-muted-foreground">
+                      With photo
                     </span>
                   )}
                 </div>

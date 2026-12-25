@@ -9,7 +9,7 @@ export function PageWrapper({
   return (
     <div
       className={cn(
-        "w-full px-6 py-6 space-y-6",
+        "w-full space-y-8 px-4 pt-8 pb-12 sm:px-6 sm:pt-10",
         !fullWidth && "max-w-7xl mx-auto",
         className,
       )}

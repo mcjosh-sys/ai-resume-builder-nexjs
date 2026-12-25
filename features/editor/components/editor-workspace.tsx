@@ -10,8 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useEditorContext } from "@/features/editor/contexts/editor-context";
-import { cn } from "@/lib/utils";
-import { ArrowLeft, ArrowRight, Palette, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Palette } from "lucide-react";
 import { useMemo } from "react";
 import { RESUME_TEMPLATES } from "../resource/templates";
 import AwardsForm from "./forms/awards-form";
@@ -77,23 +76,32 @@ export function EditorWorkspace({
     return (
       <div className="space-y-4">
         {/* Preview toolbar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border bg-background p-3 shadow-sm">
+        <div className="flex flex-col gap-3 rounded-lg border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-semibold">Resume Preview</h2>
+            <h2 className="text-sm font-semibold">Preview</h2>
             <p className="text-xs text-muted-foreground">
               {template.name} template
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* Color picker */}
-            <div className="flex items-center gap-1.5 rounded-lg border bg-background px-2 py-1.5 shadow-sm h-9">
+            <div className="flex h-9 items-center gap-1.5 rounded-md border border-input bg-background px-2.5 focus-within:ring-2 focus-within:ring-ring">
               <label
                 htmlFor="color-picker"
-                className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
                 title="Choose accent color"
               >
-                <Palette className="size-3.5" />
+                {colorHex !== "default" ? (
+                  <span
+                    aria-hidden="true"
+                    className="size-3.5 rounded-sm border border-border"
+                    style={{ backgroundColor: colorHex }}
+                  />
+                ) : (
+                  <Palette className="size-4" aria-hidden="true" />
+                )}
                 <span className="hidden sm:inline">Color</span>
+                <span className="sr-only sm:hidden">Accent color</span>
               </label>
               <input
                 id="color-picker"
@@ -104,11 +112,11 @@ export function EditorWorkspace({
               />
               {colorHex !== "default" && (
                 <>
-                  <div className="h-4 w-px bg-border" />
+                  <div aria-hidden="true" className="h-4 w-px bg-border" />
                   <button
                     type="button"
                     onClick={() => handleColorChange("default")}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
                     Reset
                   </button>
@@ -124,35 +132,29 @@ export function EditorWorkspace({
           </div>
         </div>
 
-        <ResumePreview template={template} />
+        {/* The page sits on pattern paper, like a garment on the cutting table */}
+        <div className="bg-pattern-paper rounded-lg border p-3 sm:p-8">
+          <div className="mx-auto max-w-[794px] shadow-[0_1px_2px_rgb(0_0_0/0.08),0_12px_32px_-12px_rgb(0_0_0/0.25)]">
+            <ResumePreview template={template} />
+          </div>
+        </div>
       </div>
     );
   }
 
   /* ── Edit mode ── */
-  const Icon = currentStep?.icon?.component ?? User;
-
   return (
-    <Card className="shadow-sm">
-      <CardHeader className="border-b bg-muted/20 rounded-t-xl py-4">
-        <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-primary/10 p-2 text-primary shrink-0">
-            <Icon className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <CardTitle className="text-xl leading-tight truncate">
-              {currentStep?.title ?? "Select a section"}
-            </CardTitle>
-            {currentStep?.sidebarDesc && (
-              <CardDescription className="mt-0.5 text-sm">
-                {currentStep.sidebarDesc}
-              </CardDescription>
-            )}
-          </div>
-        </div>
+    <Card className="gap-0 py-0">
+      <CardHeader className="gap-1 border-b px-4 py-4 sm:px-6 [.border-b]:pb-4">
+        <CardTitle className="truncate text-lg leading-tight">
+          <h2>{currentStep?.title ?? "Pick a section"}</h2>
+        </CardTitle>
+        {currentStep?.sidebarDesc && (
+          <CardDescription>{currentStep.sidebarDesc}</CardDescription>
+        )}
       </CardHeader>
 
-      <CardContent className="space-y-6 pt-6">
+      <CardContent className="space-y-6 px-4 py-6 sm:px-6">
         <HeaderForm />
         <SummaryForm />
         <WorkExperienceForm />
@@ -165,9 +167,9 @@ export function EditorWorkspace({
         <CustomSectionForm />
 
         {!currentStep && (
-          <div className="rounded-xl border border-dashed p-8 text-center">
+          <div className="rounded-lg border border-dashed p-8 text-center">
             <p className="text-sm font-medium text-muted-foreground">
-              Select a section from the sidebar to start editing.
+              Pick a section from the list to start editing.
             </p>
           </div>
         )}
@@ -176,8 +178,8 @@ export function EditorWorkspace({
 
         {/* Step navigation */}
         <div className="flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
-            Step {stepNumber} of {totalSteps}
+          <p className="text-xs tabular-nums text-muted-foreground">
+            Section {stepNumber} of {totalSteps}
           </p>
           <div className="flex gap-2">
             <Button
@@ -186,7 +188,7 @@ export function EditorWorkspace({
               onClick={prevStep}
               disabled={!stepper.hasPrev}
               type="button"
-              className={cn(!stepper.hasPrev && "opacity-50")}
+              aria-label="Previous section"
             >
               <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">Previous</span>
@@ -196,7 +198,7 @@ export function EditorWorkspace({
               onClick={nextStep}
               disabled={!stepper.hasNext}
               type="button"
-              className={cn(!stepper.hasNext && "opacity-50")}
+              aria-label="Next section"
             >
               <span className="hidden sm:inline">Next</span>
               <ArrowRight className="size-4" />

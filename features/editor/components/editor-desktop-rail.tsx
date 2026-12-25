@@ -6,10 +6,10 @@ import { cn } from "@/lib/utils";
 import {
   Eye,
   EyeOff,
+  FileText,
   GripVertical,
   Lock,
   Plus,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -51,12 +51,11 @@ export function EditorDesktopRail({
     <div className={cn("flex h-full flex-col bg-background", className)}>
       {/* Header */}
       <div className="border-b px-4 py-4">
-        <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-          Resume Sections
-        </p>
+        <h2 className="text-sm font-semibold">Sections</h2>
         <input
-          className="mt-2.5 h-9 w-full rounded-lg border bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-          placeholder="Filter sections…"
+          className="mt-2.5 h-9 w-full rounded-md border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          placeholder="Filter sections"
+          aria-label="Filter sections"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -103,46 +102,62 @@ export function EditorDesktopRail({
                 setCurrentStep(step.id);
                 onSelectSection?.();
               }}
+              aria-current={isActive ? "step" : undefined}
               className={cn(
-                "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition-colors",
+                "group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2.5 text-left transition-colors",
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-foreground hover:bg-muted/60",
-                !isEnabled && "opacity-50",
+                  ? "bg-accent text-accent-foreground"
+                  : "text-foreground hover:bg-muted",
+                !isEnabled && "opacity-60",
                 draggingStepId === step.id && "opacity-40",
                 dragOverStepId === step.id &&
                   !isFixed &&
-                  "ring-2 ring-primary/40",
+                  "outline-2 outline-dashed outline-mark -outline-offset-2",
                 !isFixed && "cursor-grab",
               )}
             >
               {/* Drag handle */}
               {!isFixed ? (
-                <GripVertical className="size-3.5 shrink-0 text-muted-foreground/50" />
+                <GripVertical className="size-3.5 shrink-0 text-muted-foreground/70" />
               ) : (
                 <span className="size-3.5 shrink-0" />
               )}
 
               {/* Icon */}
               {Icon ? (
-                <Icon className={cn("size-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    isActive ? "text-primary" : "text-muted-foreground",
+                  )}
+                />
               ) : (
-                <Sparkles className={cn("size-4 shrink-0", isActive ? "text-primary" : "text-muted-foreground")} />
+                <FileText
+                  className={cn(
+                    "size-4 shrink-0",
+                    isActive ? "text-primary" : "text-muted-foreground",
+                  )}
+                />
               )}
 
               {/* Title */}
-              <span className="flex-1 truncate text-sm font-medium">
+              <span
+                className={cn(
+                  "flex-1 truncate text-sm",
+                  isActive ? "font-bold" : "font-medium",
+                )}
+              >
                 {step.title}
               </span>
 
               {/* Right actions */}
               {isFixed ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                  <Lock className="size-2.5" />
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <Lock className="size-3" aria-hidden="true" />
                   Fixed
                 </span>
               ) : (
-                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                   <Button
                     type="button"
                     variant="ghost"
@@ -186,12 +201,12 @@ export function EditorDesktopRail({
       <div className="border-t px-3 py-3">
         <Button
           type="button"
-          variant="ghost"
-          className="w-full justify-start gap-2 text-primary hover:bg-primary/8 hover:text-primary"
+          variant="outline"
+          className="w-full gap-2"
           onClick={() => addSectionModal.open()}
         >
           <Plus className="size-4" />
-          Add Custom Section
+          Add section
         </Button>
       </div>
 

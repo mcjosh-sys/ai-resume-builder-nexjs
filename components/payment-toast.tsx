@@ -18,16 +18,17 @@ export function PaymentToast() {
     if (!payment) return;
 
     if (payment === "success") {
-      toast.success("🎉 You're now on Pro!", {
-        description: "Your subscription is active. Enjoy unlimited access.",
+      toast.success("You're on Pro now", {
+        description:
+          "Your subscription is active: unlimited resumes, all 15 templates and higher monthly AI limits.",
         duration: 6000,
         position: "top-center",
       });
     } else if (payment === "failed") {
       const msg =
         reason === "no_reference"
-          ? "Something went wrong with the payment redirect. Contact support if you were charged."
-          : "Your payment was not completed. No charge was made.";
+          ? "We couldn't confirm the payment because the redirect had no reference. If you were charged, email support@cvcopilot.app and we'll update your plan."
+          : "The payment didn't go through. You can try again from the pricing page.";
       toast.error("Payment not completed", {
         description: msg,
         duration: 8000,

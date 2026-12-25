@@ -6,7 +6,7 @@ export function renderReactToHtml(css: string, content: string) {
         <style>${css}</style>
         <meta charset="utf-8" />
       </head>
-      <body>
+      <body style="background-color: oklch(1 0 0); color: oklch(0.145 0 0)">
         ${content}
       </body>
     </html>

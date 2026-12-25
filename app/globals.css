@@ -7,8 +7,11 @@
   --breakpoint-xm: 900px;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-hanken);
+  --font-ui: var(--font-hanken);
+  --font-display: var(--font-bodoni);
+  --font-chalk: var(--font-kalam);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -38,27 +41,155 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --color-surface-1: var(--surface-1);
-  --color-surface-2: var(--surface-2);
-  --color-surface-3: var(--surface-3);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
+  /* Tailor's bench world */
+  --color-cloth: var(--cloth);
+  --color-cloth-deep: var(--cloth-deep);
+  --color-cloth-line: var(--cloth-line);
+  --color-chalk: var(--chalk);
+  --color-chalk-muted: var(--chalk-muted);
+  --color-chalk-blue: var(--chalk-blue);
+  --color-mark: var(--mark);
+  --color-tape: var(--tape);
+  --color-tape-foreground: var(--tape-foreground);
+  --color-pin: var(--pin);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-muted: var(--paper-muted);
+  --color-paper-rule: var(--paper-rule);
+  --color-success: var(--success);
 }
 
+/*
+ * Radius scale as real variables (not inlined) so .resume-preview-container
+ * can pin the values the resume templates were designed with.
+ */
+@theme {
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 10px);
+}
+
+/*
+ * Resume templates build colour classes from their accent at runtime
+ * (bg-sky-500 -> text-sky-500, border-sky-300, bg-sky-50 ...), which the
+ * class scanner cannot see. Until now they were generated only because old
+ * app chrome happened to use the same classes. This list is exactly the set
+ * main.css contained before the UI revamp, so resume output is unchanged.
+ * Some accents (e.g. Chronicle's teal headings) were never generated; adding
+ * them would change how existing resumes look, so that is a separate decision.
+ */
+@source inline("bg-amber-50 bg-blue-50 bg-emerald-50 bg-indigo-50 bg-slate-50 bg-violet-50");
+@source inline("border-amber-200 border-blue-200 border-blue-500 border-emerald-200 border-emerald-500 border-indigo-200 border-indigo-500 border-neutral-200 border-neutral-300 border-neutral-700 border-neutral-800 border-slate-200 border-slate-500 border-slate-700 border-slate-800 border-violet-200 border-violet-300 border-violet-500");
+@source inline("text-amber-700 text-amber-800 text-blue-600 text-blue-700 text-emerald-500 text-emerald-600 text-emerald-700 text-gray-500 text-indigo-600 text-neutral-500 text-neutral-600 text-neutral-700 text-neutral-800 text-orange-700 text-slate-500 text-slate-600 text-slate-700 text-slate-800 text-violet-500 text-violet-600 text-violet-700");
+
+/*
+ * Light: pattern-paper working ground, navy cloth as the brand and primary.
+ * Dark: the cloth itself becomes the ground, tape yellow carries the action.
+ */
 :root,
 .light {
-  --radius: 0.625rem;
+  --radius: 0.375rem;
+
+  --cloth: oklch(0.27 0.055 266);
+  --cloth-deep: oklch(0.22 0.05 266);
+  --cloth-line: oklch(0.34 0.05 266);
+  --chalk: oklch(0.965 0.004 260);
+  --chalk-muted: oklch(0.84 0.02 262);
+  --chalk-blue: oklch(0.76 0.07 252);
+  --mark: oklch(0.52 0.13 255);
+  --tape: oklch(0.83 0.15 85);
+  --tape-foreground: oklch(0.2 0.03 266);
+  --pin: oklch(0.53 0.19 26);
+  --paper: oklch(0.995 0.002 260);
+  --paper-ink: oklch(0.2 0.03 266);
+  --paper-muted: oklch(0.45 0.025 264);
+  --paper-rule: oklch(0.9 0.008 262);
+  --success: oklch(0.52 0.12 160);
+
+  --background: oklch(0.975 0.004 262);
+  --foreground: oklch(0.21 0.03 266);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.03 266);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.03 266);
+  --primary: var(--cloth);
+  --primary-foreground: var(--chalk);
+  --secondary: oklch(0.94 0.008 262);
+  --secondary-foreground: oklch(0.27 0.04 266);
+  --muted: oklch(0.945 0.007 262);
+  --muted-foreground: oklch(0.47 0.025 264);
+  --accent: oklch(0.93 0.015 258);
+  --accent-foreground: oklch(0.24 0.04 266);
+  --destructive: var(--pin);
+  --border: oklch(0.89 0.01 262);
+  --input: oklch(0.86 0.012 262);
+  --ring: var(--mark);
+  --chart-1: var(--cloth);
+  --chart-2: var(--mark);
+  --chart-3: var(--tape);
+  --chart-4: var(--success);
+  --chart-5: var(--pin);
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.21 0.03 266);
+  --sidebar-primary: var(--cloth);
+  --sidebar-primary-foreground: var(--chalk);
+  --sidebar-accent: oklch(0.945 0.012 258);
+  --sidebar-accent-foreground: oklch(0.24 0.04 266);
+  --sidebar-border: oklch(0.89 0.01 262);
+  --sidebar-ring: var(--mark);
+}
+
+.dark {
+  --cloth: oklch(0.27 0.055 266);
+  --cloth-deep: oklch(0.21 0.048 266);
+  --cloth-line: oklch(0.33 0.05 266);
+  --mark: oklch(0.78 0.08 252);
+  --pin: oklch(0.68 0.17 26);
+  --paper: oklch(0.995 0.002 260);
+  --success: oklch(0.74 0.12 160);
+
+  --background: oklch(0.235 0.05 266);
+  --foreground: oklch(0.95 0.006 260);
+  --card: oklch(0.275 0.055 266);
+  --card-foreground: oklch(0.95 0.006 260);
+  --popover: oklch(0.285 0.055 266);
+  --popover-foreground: oklch(0.95 0.006 260);
+  --primary: var(--tape);
+  --primary-foreground: var(--tape-foreground);
+  --secondary: oklch(0.32 0.05 266);
+  --secondary-foreground: oklch(0.95 0.006 260);
+  --muted: oklch(0.31 0.05 266);
+  --muted-foreground: oklch(0.76 0.025 262);
+  --accent: oklch(0.34 0.055 264);
+  --accent-foreground: oklch(0.95 0.006 260);
+  --destructive: var(--pin);
+  --border: oklch(0.37 0.05 266);
+  --input: oklch(0.41 0.05 266);
+  --ring: var(--mark);
+  --sidebar: oklch(0.255 0.05 266);
+  --sidebar-foreground: oklch(0.95 0.006 260);
+  --sidebar-primary: var(--tape);
+  --sidebar-primary-foreground: var(--tape-foreground);
+  --sidebar-accent: oklch(0.34 0.055 264);
+  --sidebar-accent-foreground: oklch(0.95 0.006 260);
+  --sidebar-border: oklch(0.37 0.05 266);
+  --sidebar-ring: var(--mark);
+}
+
+/*
+ * Resume output is product, not chrome. Pin the tokens and font the
+ * templates were designed against, in the live preview and in the PDF
+ * (which inlines this stylesheet), whatever the app theme does.
+ */
+.resume-preview-container {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.5152 0.265 266.19);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.97 0 0);
@@ -67,65 +198,22 @@
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  /* Surface depth tokens */
-  --surface-1: oklch(0.99 0 0);
-  --surface-2: oklch(0.975 0 0);
-  --surface-3: oklch(0.96 0 0);
-}
-
-.dark {
-  --background: oklch(0.13 0 0);
-  --foreground: oklch(0.97 0 0);
-  --card: oklch(0.17 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.17 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.58 0.24 266.19);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.24 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.24 0 0);
-  --accent-foreground: oklch(0.97 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 13%);
-  --ring: oklch(0.45 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.17 0 0);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.58 0.24 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0 0);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.45 0 0);
-  /* Surface depth tokens */
-  --surface-1: oklch(0.19 0 0);
-  --surface-2: oklch(0.22 0 0);
-  --surface-3: oklch(0.25 0 0);
+  /* Radius ladder from the original --radius: 0.625rem. */
+  --radius-sm: calc(0.625rem - 4px);
+  --radius-md: calc(0.625rem - 2px);
+  --radius-lg: 0.625rem;
+  --radius-xl: calc(0.625rem + 4px);
+  --radius-2xl: calc(0.625rem + 8px);
+  --radius-3xl: calc(0.625rem + 12px);
+  --radius-4xl: calc(0.625rem + 16px);
+  --font-hanken: initial;
+  font-family: initial;
+  font-feature-settings: normal;
+  text-rendering: auto;
+  color: oklch(0.145 0 0);
 }
 
 html,
@@ -140,35 +228,118 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
   body {
     @apply bg-background text-foreground;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss01";
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--tape) 55%, transparent);
+    color: var(--foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+  /* Keep the app's typographic defaults out of resume output. */
+  .resume-preview-container :is(h1, h2, h3, p) {
+    text-wrap: wrap;
+  }
+  .resume-preview-container a {
+    text-underline-offset: auto;
   }
 }
 
 @layer utilities {
-  /* Glassmorphism utility */
-  .glass {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    background-color: color-mix(in oklch, var(--background) 80%, transparent);
-    border: 1px solid color-mix(in oklch, var(--border) 60%, transparent);
-  }
-
-  /* Subtle gradient text */
-  .gradient-text {
-    background: linear-gradient(
-      135deg,
-      oklch(0.5152 0.265 266.19),
-      oklch(0.55 0.22 290)
+  /* Navy worsted with a fine chalk stripe. */
+  .bg-cloth {
+    /* Focus rings on navy use chalk blue; mark blue is too dark on cloth. */
+    --ring: var(--chalk-blue);
+    background-color: var(--cloth);
+    background-image: repeating-linear-gradient(
+      90deg,
+      transparent 0 46px,
+      color-mix(in oklch, var(--chalk) 9%, transparent) 46px 47px
     );
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+    color: var(--chalk);
   }
 
-  /* Smooth focus ring */
-  .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+  /* Dot-and-cross pattern paper: the cutting-table ground. */
+  /* Dot-and-cross pattern paper: a dot every 24px, a cross every 96px. */
+  .bg-pattern-paper {
+    background-color: var(--background);
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='%232E69B2'><g fill-opacity='0.24'><circle cx='12' cy='36' r='1'/><circle cx='12' cy='60' r='1'/><circle cx='12' cy='84' r='1'/><circle cx='36' cy='12' r='1'/><circle cx='36' cy='36' r='1'/><circle cx='36' cy='60' r='1'/><circle cx='36' cy='84' r='1'/><circle cx='60' cy='12' r='1'/><circle cx='60' cy='36' r='1'/><circle cx='60' cy='60' r='1'/><circle cx='60' cy='84' r='1'/><circle cx='84' cy='12' r='1'/><circle cx='84' cy='36' r='1'/><circle cx='84' cy='60' r='1'/><circle cx='84' cy='84' r='1'/></g><g fill-opacity='0.22'><rect x='8' y='11.5' width='9' height='1'/><rect x='12' y='7.5' width='1' height='9'/></g></svg>");
+    background-size: 96px 96px;
+  }
+  .dark .bg-pattern-paper {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='%23ECEFF3'><g fill-opacity='0.12'><circle cx='12' cy='36' r='1'/><circle cx='12' cy='60' r='1'/><circle cx='12' cy='84' r='1'/><circle cx='36' cy='12' r='1'/><circle cx='36' cy='36' r='1'/><circle cx='36' cy='60' r='1'/><circle cx='36' cy='84' r='1'/><circle cx='60' cy='12' r='1'/><circle cx='60' cy='36' r='1'/><circle cx='60' cy='60' r='1'/><circle cx='60' cy='84' r='1'/><circle cx='84' cy='12' r='1'/><circle cx='84' cy='36' r='1'/><circle cx='84' cy='60' r='1'/><circle cx='84' cy='84' r='1'/></g><g fill-opacity='0.11'><rect x='8' y='11.5' width='9' height='1'/><rect x='12' y='7.5' width='1' height='9'/></g></svg>");
+  }
+
+  /* Tape measure: yellow band with centimetre ticks (the bare colour is bg-tape). */
+  .tape-ticks {
+    background-color: var(--tape);
+    background-image:
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 9px,
+        color-mix(in oklch, var(--tape-foreground) 70%, transparent) 9px 10px
+      ),
+      repeating-linear-gradient(
+        90deg,
+        transparent 0 49px,
+        var(--tape-foreground) 49px 50px
+      );
+    background-size:
+      10px 30%,
+      50px 55%;
+    background-repeat: repeat-x;
+    background-position: 0 0;
+    color: var(--tape-foreground);
+  }
+
+  /* Chalk marks for proposed alterations. */
+  .chalk-strike {
+    text-decoration-line: line-through;
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 2px;
+  }
+  .chalk-insert {
+    text-decoration-line: underline;
+    text-decoration-style: dashed;
+    text-decoration-color: var(--mark);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.25em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

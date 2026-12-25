@@ -83,8 +83,8 @@ export function ProfilePhotoSelector({
 
 export function FallbackAvatar() {
   return (
-    <div className="w-24 h-24 rounded-full bg-gray-200 flex items-center justify-center">
-      <User className="w-12 h-12 text-gray-500" />
+    <div className="flex size-24 items-center justify-center rounded-full bg-muted">
+      <User className="size-12 text-muted-foreground" />
     </div>
   );
 }

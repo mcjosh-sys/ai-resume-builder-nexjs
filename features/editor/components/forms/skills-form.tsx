@@ -29,7 +29,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isEqual } from "lodash";
-import { GripHorizontal, Star, X } from "lucide-react";
+import { GripHorizontal, Plus, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
@@ -60,7 +60,11 @@ function StarRating({
   const display = hovered ?? current;
 
   return (
-    <div className="flex items-center gap-0.5">
+    <div
+      role="group"
+      aria-label="Skill level"
+      className="flex items-center gap-0.5"
+    >
       {[1, 2, 3, 4].map((star) => (
         <button
           key={star}
@@ -68,15 +72,17 @@ function StarRating({
           onClick={() => onChange(LEVEL_MAP[star])}
           onMouseEnter={() => setHovered(star)}
           onMouseLeave={() => setHovered(null)}
-          className="focus:outline-none"
+          className="rounded-sm p-0.5"
           aria-label={LEVEL_MAP[star]}
+          aria-pressed={star === current}
         >
           <Star
+            aria-hidden="true"
             className={cn(
               "size-4 transition-colors",
               star <= display
-                ? "fill-amber-400 text-amber-400"
-                : "text-muted-foreground/30",
+                ? "fill-primary text-primary"
+                : "text-muted-foreground/50",
             )}
           />
         </button>
@@ -155,8 +161,10 @@ function _SkillsForm({ data, onChange }: FormCompProps<"skills">) {
         <div className="flex justify-center pt-1">
           <Button
             type="button"
+            variant="outline"
             onClick={() => append({ name: "", level: "INTERMEDIATE" })}
           >
+            <Plus className="size-4" />
             Add skill
           </Button>
         </div>
@@ -195,7 +203,8 @@ function SkillRow({
       )}
     >
       <GripHorizontal
-        className="size-4 shrink-0 cursor-grab text-muted-foreground"
+        className="size-4 shrink-0 cursor-grab rounded-sm text-muted-foreground"
+        aria-label={`Drag to reorder skill ${index + 1}`}
         {...attributes}
         {...listeners}
       />
@@ -230,6 +239,7 @@ function SkillRow({
         variant="ghost"
         size="icon"
         className="shrink-0 text-muted-foreground hover:text-destructive"
+        aria-label={`Remove skill ${index + 1}`}
         onClick={() => remove(index)}
       >
         <X className="size-4" />

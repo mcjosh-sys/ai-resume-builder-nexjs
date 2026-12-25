@@ -22,7 +22,8 @@ import { useResumeAI } from "@/hooks/use-resume-ai";
 import useSimpleDebounce from "@/hooks/use-simple-debounce";
 import { cn } from "@/lib/utils";
 import { useAISuggestionStore } from "@/store/ai-suggestions.store";
-import { Loader2, Lock, Sparkles, WandSparkles, Zap } from "lucide-react";
+import { AI_LIMITS } from "@/lib/plans";
+import { ListChecks, Loader2, Lock, PenLine, Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useEditorContext } from "../contexts/editor-context";
@@ -33,23 +34,22 @@ type EditorCopilotPanelProps = {
   mobile?: boolean;
 };
 
+const APPLY_ERROR =
+  "Couldn't apply this suggestion. The text it targets may have changed; make the edit by hand instead.";
+
 const QUICK_ACTIONS = [
   {
     id: "rewrite",
-    label: "Rewrite with AI",
-    description: "Enhance clarity and impact",
-    icon: WandSparkles,
-    color: "text-violet-600 dark:text-violet-400",
-    bg: "bg-violet-100 dark:bg-violet-900/40",
+    label: "Rewrite resume",
+    description: "Tightens every section. You review each change first.",
+    icon: PenLine,
     feature: "REWRITE" as const,
   },
   {
     id: "tailor",
-    label: "Tailor to Job",
-    description: "Match a specific role",
-    icon: Zap,
-    color: "text-blue-600 dark:text-blue-400",
-    bg: "bg-blue-100 dark:bg-blue-900/40",
+    label: "Tailor to a job",
+    description: "Rewrites the resume to fit a job description.",
+    icon: Target,
     feature: "TAILOR" as const,
   },
 ] as const;
@@ -140,7 +140,7 @@ export function EditorCopilotPanel({
   };
 
   const handleRewrite = async () => {
-    if (guardAction("REWRITE", "AI Rewrite")) return;
+    if (guardAction("REWRITE", "Rewrite")) return;
     aiModal.open();
     aiModal.setIsLoading(true);
     try {
@@ -148,7 +148,7 @@ export function EditorCopilotPanel({
       if (newSteps) {
         aiModal.updateData({
           action: "rewrite",
-          label: "AI Resume Rewrite",
+          label: "Rewritten resume",
           originalSteps: steps,
           newSteps,
         });
@@ -166,7 +166,7 @@ export function EditorCopilotPanel({
 
   const handleAnalyzeAndOptimize = () => {
     if (!jobDescription.trim()) return;
-    if (guardAction("SUGGESTIONS", "AI Suggestions")) return;
+    if (guardAction("SUGGESTIONS", "Suggestions")) return;
     getSuggestions(jobDescription).then(() => {
       refreshUsage();
     });
@@ -175,7 +175,7 @@ export function EditorCopilotPanel({
   const handleTailorJob = async () => {
     setIsTailorModalOpen(false);
     if (!jobDescription.trim()) return;
-    if (guardAction("TAILOR", "AI Tailor to Job")) return;
+    if (guardAction("TAILOR", "Tailor to a job")) return;
     aiModal.open();
     aiModal.setIsLoading(true);
     try {
@@ -183,7 +183,7 @@ export function EditorCopilotPanel({
       if (newSteps) {
         aiModal.updateData({
           action: "rewrite",
-          label: "Tailored Resume",
+          label: "Tailored resume",
           originalSteps: steps,
           newSteps,
         });
@@ -207,15 +207,15 @@ export function EditorCopilotPanel({
       );
       if (isUpdated) {
         setSteps(newSteps);
-        toast.success("Suggestion applied successfully", {
+        toast.success("Suggestion accepted", {
           position: "top-right",
         });
       } else {
-        toast.error("Failed to apply suggestion", { position: "top-right" });
+        toast.error(APPLY_ERROR, { position: "top-right" });
       }
     } catch (err) {
       console.error(err);
-      toast.error("Failed to apply suggestion", { position: "top-right" });
+      toast.error(APPLY_ERROR, { position: "top-right" });
     } finally {
       setTimeout(() => {
         removeSuggestion(suggestion.id);
@@ -249,17 +249,19 @@ export function EditorCopilotPanel({
       <Dialog open={isTailorModalOpen} onOpenChange={setIsTailorModalOpen}>
         <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Tailor to Job</DialogTitle>
+            <DialogTitle>Tailor to a job</DialogTitle>
             <DialogDescription>
-              Paste the job description you are applying for. The AI will
-              rewrite your resume to better match this specific role.
+              Paste the job description you are applying for. The copilot
+              rewrites your resume to fit it, and you review every change before
+              anything is applied.
             </DialogDescription>
           </DialogHeader>
           <Textarea
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
-            placeholder="Paste job description here…"
-            className="h-full resize-none"
+            placeholder="Paste the job description"
+            aria-label="Job description"
+            className="h-full min-h-40 resize-none"
           />
           <DialogFooter>
             <Button
@@ -269,12 +271,11 @@ export function EditorCopilotPanel({
               Cancel
             </Button>
             <Button
-              className="bg-linear-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500"
               onClick={handleTailorJob}
               disabled={aiStatus !== "idle" || !jobDescription.trim()}
             >
-              <Sparkles className="size-4" />
-              Tailor Resume
+              <Target className="size-4" />
+              Tailor resume
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -282,58 +283,59 @@ export function EditorCopilotPanel({
 
       {/* ── Panel Body ── */}
       <div className={cn("space-y-4", mobile && "space-y-5")}>
-        {/* Header banner */}
-        <div className="rounded-xl border bg-linear-to-br from-violet-50 to-blue-50 dark:from-violet-950/25 dark:to-blue-950/25 dark:border-violet-900/30 p-4">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-linear-to-br from-violet-500 to-blue-500 p-2 text-white shadow-sm">
-              <Sparkles className="size-5" />
-            </div>
-            <div>
-              <p className="text-lg font-bold leading-tight">AI Copilot</p>
-              <p className="text-xs text-muted-foreground">
-                Your intelligent writing assistant
-              </p>
-            </div>
+        {/* Panel heading */}
+        <div className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold leading-tight">Copilot</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Proposes edits. Nothing on the page changes until you accept.
+            </p>
           </div>
 
           {/* Mobile tab switcher */}
           {mobile && (
-            <div className="mt-4 rounded-full bg-background/70 p-1">
-              <div className="grid grid-cols-2 gap-1">
-                {(["actions", "suggestions"] as const).map((tab) => (
+            <div
+              role="group"
+              aria-label="Copilot view"
+              className="grid grid-cols-2 gap-0.5 rounded-md border bg-muted p-0.5"
+            >
+              {(["actions", "suggestions"] as const).map((tab) => {
+                const isActive = activeTab === tab;
+                return (
                   <button
                     key={tab}
                     type="button"
+                    aria-pressed={isActive}
                     onClick={() => setActiveTab(tab)}
                     className={cn(
-                      "rounded-full px-3 py-2 text-sm font-semibold capitalize transition-all duration-150",
-                      activeTab === tab
-                        ? "bg-background shadow-sm text-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                      "inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-sm transition-colors",
+                      isActive
+                        ? "bg-card font-bold text-foreground ring-1 ring-border"
+                        : "font-medium text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {tab === "actions" ? "Quick Actions" : "Suggestions"}
+                    {tab === "actions" ? "Rewrite" : "Suggestions"}
                     {tab === "suggestions" && suggestions.length > 0 && (
-                      <span className="ml-1.5 inline-flex size-4 items-center justify-center rounded-full bg-violet-500 text-[10px] text-white">
+                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-primary px-1 text-[10px] font-semibold tabular-nums text-primary-foreground">
                         {suggestions.length}
                       </span>
                     )}
                   </button>
-                ))}
-              </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* Quick actions */}
+        {/* Rewrite and tailor */}
         {(!mobile || activeTab === "actions") && (
-          <Card className="shadow-sm">
-            <CardHeader className="border-b pb-3 pt-4 px-4">
-              <CardTitle className="text-base font-semibold">
-                Quick Actions
+          <Card className="gap-0 py-0">
+            <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+              <CardTitle className="text-sm font-semibold">
+                <h3>Rewrite</h3>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 p-3">
+            <CardContent className="space-y-1 p-2">
               {QUICK_ACTIONS.map((action) => {
                 const Icon = action.icon;
                 const usage = getUsageFor(action.feature);
@@ -348,38 +350,36 @@ export function EditorCopilotPanel({
                     disabled={isAIRunning}
                     onClick={() => quickActionHandlers[action.id]?.()}
                     className={cn(
-                      "group flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all duration-150",
-                      "hover:bg-muted/50 hover:border-muted-foreground/20 hover:shadow-sm",
-                      isAIRunning && "cursor-not-allowed opacity-50",
+                      "flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors",
+                      "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "rounded-lg p-2 shrink-0 transition-transform group-hover:scale-105",
-                        action.bg,
-                      )}
-                    >
-                      <Icon className={cn("size-4", action.color)} />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                    <Icon
+                      className="mt-0.5 size-4 shrink-0 text-foreground"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <p className="text-sm font-semibold">{action.label}</p>
                         {isBlocked && (
-                          <span className="inline-flex items-center gap-0.5 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-400">
-                            <Lock className="size-2" />
-                            {usage?.hardBlocked ? "Pro" : "Limit reached"}
+                          <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                            <Lock className="size-3" aria-hidden="true" />
+                            {usage?.hardBlocked
+                              ? "Pro plan"
+                              : "Monthly limit reached"}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {action.description}
                       </p>
                     </div>
-                    {/* Usage chip */}
+                    {/* Usage this month */}
                     {usage && !usage.hardBlocked && (
                       <span
+                        title={`${usage.used} of ${usage.limit} used this month`}
                         className={cn(
-                          "shrink-0 text-[10px] font-semibold tabular-nums",
+                          "mt-0.5 shrink-0 text-xs font-medium tabular-nums",
                           usage.used >= usage.limit
                             ? "text-destructive"
                             : "text-muted-foreground",
@@ -392,20 +392,26 @@ export function EditorCopilotPanel({
                 );
               })}
 
-              {/* Upgrade nudge for free users */}
+              {/* Plan note for free users: plain numbers, no pitch */}
               {!isPro && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUpgradeFeature(undefined);
-                    setUpgradeUsage(undefined);
-                    setUpgradeOpen(true);
-                  }}
-                  className="mt-1 w-full rounded-xl border border-dashed border-violet-300 bg-violet-50/50 px-4 py-2.5 text-center text-xs font-semibold text-violet-600 transition-colors hover:bg-violet-100/60 dark:border-violet-800 dark:bg-violet-950/20 dark:text-violet-400 dark:hover:bg-violet-950/40"
-                >
-                  <Sparkles className="mr-1.5 inline size-3" />
-                  Upgrade to Pro for more AI credits
-                </button>
+                <div className="mx-1 mt-2 mb-1 rounded-md border border-dashed px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
+                  Free includes {AI_LIMITS.FREE.SUGGESTIONS} suggestion run
+                  {AI_LIMITS.FREE.SUGGESTIONS === 1 ? "" : "s"} a month. Pro
+                  adds {AI_LIMITS.PRO.REWRITE} rewrites, {AI_LIMITS.PRO.TAILOR}{" "}
+                  tailor runs and {AI_LIMITS.PRO.SUGGESTIONS} suggestion runs a
+                  month.{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUpgradeFeature(undefined);
+                      setUpgradeUsage(undefined);
+                      setUpgradeOpen(true);
+                    }}
+                    className="rounded-sm font-semibold text-mark underline underline-offset-2 hover:text-foreground"
+                  >
+                    See Pro
+                  </button>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -414,26 +420,30 @@ export function EditorCopilotPanel({
         {/* Job description + suggestions */}
         {(!mobile || activeTab === "suggestions") && (
           <>
-            <Card className="shadow-sm">
-              <CardHeader className="border-b pb-3 pt-4 px-4">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base font-semibold">
-                    Job Description
+            <Card className="gap-0 py-0">
+              <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-sm font-semibold">
+                    <h3>
+                      <label htmlFor="copilot-job-description">
+                        Job description
+                      </label>
+                    </h3>
                   </CardTitle>
-                  {/* Suggestions usage chip */}
+                  {/* Suggestion runs this month */}
                   {(() => {
                     const u = getUsageFor("SUGGESTIONS");
                     if (!u || u.hardBlocked) return null;
                     return (
                       <span
                         className={cn(
-                          "text-[10px] font-semibold tabular-nums",
+                          "text-xs font-medium tabular-nums",
                           u.used >= u.limit
                             ? "text-destructive"
                             : "text-muted-foreground",
                         )}
                       >
-                        {u.used}/{u.limit} suggestions
+                        {u.used}/{u.limit} runs this month
                       </span>
                     );
                   })()}
@@ -441,51 +451,55 @@ export function EditorCopilotPanel({
               </CardHeader>
               <CardContent className="space-y-3 p-3">
                 <Textarea
+                  id="copilot-job-description"
                   rows={4}
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Paste a job description to get AI-powered suggestions…"
-                  className="resize-none text-sm max-h-48"
+                  placeholder="Paste the job you're applying for. Suggestions are written against it."
+                  className="max-h-48 resize-none text-sm"
                 />
                 <Button
-                  className="w-full bg-linear-to-r from-violet-600 to-blue-600 hover:from-violet-500 hover:to-blue-500"
+                  className="w-full"
                   onClick={handleAnalyzeAndOptimize}
                   disabled={isSuggesting || !jobDescription.trim()}
                 >
                   {isSuggesting ? (
                     <>
                       <Loader2 className="size-4 animate-spin" />
-                      Analyzing…
+                      Suggesting edits…
                     </>
                   ) : (
                     <>
-                      <Sparkles className="size-4" />
-                      Analyze & Optimize
+                      <ListChecks className="size-4" />
+                      Suggest edits
                     </>
                   )}
                 </Button>
               </CardContent>
             </Card>
 
-            <Card className="shadow-sm">
-              <CardHeader className="border-b pb-3 pt-4 px-4">
-                <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  AI Suggestions
-                  {suggestions.length > 0 && (
-                    <span className="inline-flex items-center justify-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
-                      {suggestions.length}
-                    </span>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-3">
-                <SuggestionList
-                  suggestions={suggestions}
-                  applyingId={applyingId}
-                  onApply={handleApplySuggestion}
-                />
-              </CardContent>
-            </Card>
+            {/* Suggestions sit on the panel ground as flat cards, not nested in one */}
+            <section aria-labelledby="copilot-suggestions-heading">
+              <div className="mb-2 flex items-baseline gap-2 px-1">
+                <h3
+                  id="copilot-suggestions-heading"
+                  className="text-sm font-semibold"
+                >
+                  Suggestions
+                </h3>
+                {suggestions.length > 0 && (
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    {suggestions.length} waiting
+                  </span>
+                )}
+              </div>
+              <SuggestionList
+                suggestions={suggestions}
+                applyingId={applyingId}
+                onApply={handleApplySuggestion}
+                onReject={(suggestion) => removeSuggestion(suggestion.id)}
+              />
+            </section>
           </>
         )}
       </div>

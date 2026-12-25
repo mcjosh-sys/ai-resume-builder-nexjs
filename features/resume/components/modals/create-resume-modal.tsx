@@ -38,9 +38,13 @@ const FormDiv: React.FC<PropsWithChildren> = ({ children }) => (
   <div className="flex flex-col gap-2">{children}</div>
 );
 
-const FormSpan: React.FC<{ label: string }> = ({ label = "" }) => (
-  <FormLabel className="text-muted-foreground text-sm capitalize">
+const FormSpan: React.FC<{ label: string; hint?: string }> = ({
+  label = "",
+  hint,
+}) => (
+  <FormLabel className="text-sm font-medium">
     {label}
+    {hint && <span className="font-normal text-muted-foreground">{hint}</span>}
   </FormLabel>
 );
 
@@ -86,11 +90,14 @@ export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
         showCloseButton={!modal.isLoading}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="w-full sm:max-w-md max-w-md m-4"
+        className="sm:max-w-md"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl mt-4">Create New Resume</DialogTitle>
-          <DialogDescription>Create a new resume.</DialogDescription>
+          <DialogTitle className="text-xl">New resume</DialogTitle>
+          <DialogDescription>
+            Name it after the job it&apos;s for, so it&apos;s easy to find
+            later.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -103,7 +110,10 @@ export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
                     <FormDiv>
                       <FormSpan label="Title" />
                       <FormControl>
-                        <Input {...field} placeholder="Enter resume title" />
+                        <Input
+                          {...field}
+                          placeholder="For example, Data analyst at Northwind"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormDiv>
@@ -116,12 +126,12 @@ export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
                 render={({ field }) => (
                   <FormItem>
                     <FormDiv>
-                      <FormSpan label="Description" />
+                      <FormSpan label="Description" hint="(optional)" />
                       <FormControl>
                         <Textarea
                           {...field}
                           rows={4}
-                          placeholder="Enter resume decription"
+                          placeholder="For example, the link to the job posting"
                           className="resize-none h-24"
                         />
                       </FormControl>
@@ -134,9 +144,9 @@ export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
               <LoadingButton
                 type="submit"
                 isLoading={form.formState.isSubmitting}
-                className="w-full mt-4"
+                className="mt-6 w-full"
               >
-                Create
+                Create resume
               </LoadingButton>
             </DialogFooter>
           </form>

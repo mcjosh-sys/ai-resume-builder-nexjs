@@ -1,23 +1,25 @@
 import { AppClerkProvider } from "@/providers/app-clerk-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk, Kalam } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const uiFont = Hanken_Grotesk({
+  variable: "--font-hanken",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const displayFont = Bodoni_Moda({
+  variable: "--font-bodoni",
   subsets: ["latin"],
+  axes: ["opsz"],
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const chalkFont = Kalam({
+  variable: "--font-kalam",
   subsets: ["latin"],
+  weight: "700",
 });
 
 export const metadata: Metadata = {
@@ -62,7 +64,9 @@ export default function RootLayout({
   return (
     <AppClerkProvider>
       <html lang="en" suppressHydrationWarning>
-        <body className={`${inter.variable}  antialiased`}>
+        <body
+          className={`${uiFont.variable} ${displayFont.variable} ${chalkFont.variable} antialiased`}
+        >
           <ThemeProvider
             attribute="class"
             defaultTheme="system"
@@ -70,7 +74,7 @@ export default function RootLayout({
             disableTransitionOnChange
           >
             {children}
-            <Toaster richColors position="top-right" />
+            <Toaster position="top-right" />
           </ThemeProvider>
         </body>
       </html>

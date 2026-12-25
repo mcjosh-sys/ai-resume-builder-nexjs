@@ -1,11 +1,7 @@
 "use client";
 
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { TapeMeasure } from "@/components/tape-measure";
+import { Card } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,10 +12,18 @@ import {
 import { useFromNow } from "@/hooks/use-from-now";
 import { useNavigate } from "@/hooks/use-navigate";
 import { cn, downalodObject } from "@/lib/utils";
-import { Copy, Loader2, MoreHorizontal, Pencil, Trash2, Type } from "lucide-react";
+import {
+  Copy,
+  FileDown,
+  Loader2,
+  MoreHorizontal,
+  Pencil,
+  Trash2,
+  Type,
+  User,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FaFilePdf, FaUser } from "react-icons/fa6";
 import { toast } from "sonner";
 import { cloneResume, deleteResume } from "../actions/resume.actions";
 import { RenameResumeModal } from "./modals/rename-resume-modal";
@@ -37,31 +41,43 @@ export type ResumeCardData = {
   atsScore?: number | null;
 };
 
-const TEMPLATE_COLORS: Record<string, string> = {
-  aurora: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
-  sage: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
-  ember:
-    "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300",
-  dusk: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
-  slate: "bg-slate-100 text-slate-700 dark:bg-slate-700/30 dark:text-slate-300",
-  nova: "bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-300",
-  zephyr: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-300",
-};
-
-function TemplateBadge({ template }: { template: string }) {
-  const color =
-    TEMPLATE_COLORS[template.toLowerCase()] ?? "bg-muted text-muted-foreground";
+function ResumeAvatar({
+  resume,
+  fullName,
+  size,
+}: {
+  resume: ResumeCardData;
+  fullName: string;
+  size: "sm" | "md";
+}) {
   return (
-    <span
+    <div
       className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium capitalize",
-        color,
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary font-semibold text-secondary-foreground",
+        size === "sm" ? "size-8 text-xs" : "size-10 text-sm",
       )}
     >
-      {template}
-    </span>
+      {resume.photoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={resume.photoUrl}
+          alt={fullName || "Resume photo"}
+          className="h-full w-full object-cover"
+        />
+      ) : fullName ? (
+        <span aria-hidden="true">
+          {resume.firstName?.[0]}
+          {resume.lastName?.[0]}
+        </span>
+      ) : (
+        <User className="size-4" aria-hidden="true" />
+      )}
+    </div>
   );
 }
+
+const menuTriggerClass =
+  "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50";
 
 export function ResumeCard({
   resume,
@@ -77,7 +93,7 @@ export function ResumeCard({
   const [isCloning, setIsCloning] = useState(false);
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const [resumeTitle, setResumeTitle] = useState(
-    resume.title || "Untitled Resume",
+    resume.title || "Untitled resume",
   );
 
   const [isDownloading, setIsDownloading] = useState<Record<string, boolean>>(
@@ -114,9 +130,9 @@ export function ResumeCard({
       const cloned = await cloneResume(resume.id);
       router.refresh();
       navigate(`/editor?id=${cloned.id}`);
-      toast.success("Resume cloned successfully.");
+      toast.success("Resume duplicated");
     } catch {
-      toast.error("Failed to clone resume. Please try again.");
+      toast.error("Couldn't duplicate the resume. Check your connection and try again.");
     } finally {
       setIsCloning(false);
     }
@@ -135,120 +151,79 @@ export function ResumeCard({
     }
   };
 
+  const hasScore = typeof resume.atsScore === "number";
+
   return (
     <>
       <Card
         className={cn(
-          "group cursor-pointer hover:border-primary/40 hover:shadow-md transition-all duration-200 relative overflow-hidden",
+          "w-full cursor-pointer gap-4 p-4 transition-colors hover:border-mark/40",
           isDeleting && "opacity-50 pointer-events-none",
         )}
         onClick={handleEdit}
       >
-        {/* Colour accent strip */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-primary/60 to-primary/20 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+        <div className="flex items-start gap-3">
+          <ResumeAvatar resume={resume} fullName={fullName} size="md" />
 
-        {/* ATS Score Badge (absolute top right, overlapping) */}
-        {typeof resume.atsScore === "number" && (
-          <div
-            className={cn(
-              "absolute top-3 right-3 flex flex-col items-center justify-center h-10 w-10 text-xs font-bold leading-none rounded-full border-2 bg-background shadow-sm z-10",
-              getAtsColor(resume.atsScore),
-            )}
-          >
-            <span className="text-xs font-bold leading-none">
-              {resume.atsScore}
-            </span>
-            <span className="text-[8px] font-medium opacity-80 uppercase mt-0.5">
-              ATS
-            </span>
-          </div>
-        )}
-
-        <CardHeader className="pb-3">
-          <div className="flex items-start justify-between gap-2">
-            {/* Avatar / initial */}
-            <div className="shrink-0 h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden">
-              {resume.photoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={resume.photoUrl}
-                  alt={fullName || "Resume photo"}
-                  className="h-full w-full object-cover"
-                />
-              ) : fullName ? (
-                <span className="font-semibold text-sm">
-                  {resume.firstName?.[0]}
-                  {resume.lastName?.[0]}
-                </span>
-              ) : (
-                <FaUser className="size-4" />
-              )}
-            </div>
-
-            {/* Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className="p-1 rounded-md hover:bg-muted focus:outline-none"
-                disabled={isDownloading[resume.id]}
-                onClick={(e) => e.stopPropagation()}
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="text-base font-semibold leading-snug">
+              <button
+                type="button"
+                className="line-clamp-1 rounded-sm text-left hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleEdit();
+                }}
               >
-                {isDownloading[resume.id] ? (
-                  <Loader2 className="size-4 text-muted-foreground animate-spin" />
-                ) : (
-                  <MoreHorizontal className="size-4 text-muted-foreground" />
-                )}
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuItem onClick={handleEdit}>
-                  <Pencil className="mr-2 size-3.5" />
-                  Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsRenameOpen(true);
-                  }}
-                >
-                  <Type className="mr-2 size-3.5" />
-                  Rename
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleClone} disabled={isCloning}>
-                  <Copy className="mr-2 size-3.5" />
-                  {isCloning ? "Cloning…" : "Clone"}
-                </DropdownMenuItem>
-                <DownloadPdfMenuItem
-                  resumeId={resume.id}
-                  onStatusChange={updateDownloadingStatus}
-                />
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                >
-                  <Trash2 className="mr-2 size-3.5" />
-                  {isDeleting ? "Deleting…" : "Delete"}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-
-          <div className="mt-3 space-y-1">
-            <CardTitle className="text-base line-clamp-1">
-              {resumeTitle}
-            </CardTitle>
+                {resumeTitle}
+              </button>
+            </h3>
             {resume.description && (
-              <CardDescription className="line-clamp-2 text-xs">
+              <p className="line-clamp-2 text-sm text-muted-foreground">
                 {resume.description}
-              </CardDescription>
+              </p>
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
-            <TemplateBadge template={resume.template} />
-            <span className="text-xs text-muted-foreground">{lastEdited}</span>
+          <ResumeActionsMenu
+            title={resumeTitle}
+            isDownloading={!!isDownloading[resume.id]}
+            isCloning={isCloning}
+            isDeleting={isDeleting}
+            onEdit={handleEdit}
+            onRename={() => setIsRenameOpen(true)}
+            onClone={handleClone}
+            onDelete={handleDelete}
+            download={
+              <DownloadPdfMenuItem
+                resumeId={resume.id}
+                onStatusChange={updateDownloadingStatus}
+              />
+            }
+          />
+        </div>
+
+        <div className="mt-auto space-y-3">
+          {hasScore && (
+            <div className="space-y-1.5">
+              <p
+                className="text-xs font-medium text-muted-foreground"
+                aria-hidden="true"
+              >
+                Completeness
+              </p>
+              <TapeMeasure
+                size="sm"
+                label="Completeness"
+                value={resume.atsScore as number}
+              />
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
+            <span className="capitalize">{resume.template}</span>
+            {lastEdited && <span>Edited {lastEdited}</span>}
           </div>
-        </CardHeader>
+        </div>
       </Card>
 
       <RenameResumeModal
@@ -260,14 +235,6 @@ export function ResumeCard({
       />
     </>
   );
-}
-
-function getAtsColor(score: number): string {
-  if (score >= 80)
-    return "text-green-600 dark:text-green-500 bg-green-100 dark:bg-green-900/30 border-green-200 dark:border-green-800";
-  if (score >= 50)
-    return "text-yellow-600 dark:text-yellow-500 bg-yellow-100 dark:bg-yellow-900/30 border-yellow-200 dark:border-yellow-800";
-  return "text-red-600 dark:text-red-500 bg-red-100 dark:bg-red-900/30 border-red-200 dark:border-red-800";
 }
 
 export function ResumeListItem({
@@ -284,7 +251,7 @@ export function ResumeListItem({
   const [isCloning, setIsCloning] = useState(false);
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const [resumeTitle, setResumeTitle] = useState(
-    resume.title || "Untitled Resume",
+    resume.title || "Untitled resume",
   );
   const [isDownloading, setIsDownloading] = useState<Record<string, boolean>>(
     {},
@@ -318,9 +285,9 @@ export function ResumeListItem({
       const cloned = await cloneResume(resume.id);
       router.refresh();
       navigate(`/editor?id=${cloned.id}`);
-      toast.success("Resume cloned successfully.");
+      toast.success("Resume duplicated");
     } catch {
-      toast.error("Failed to clone resume. Please try again.");
+      toast.error("Couldn't duplicate the resume. Check your connection and try again.");
     } finally {
       setIsCloning(false);
     }
@@ -339,108 +306,86 @@ export function ResumeListItem({
     }
   };
 
+  const hasScore = typeof resume.atsScore === "number";
+
   return (
     <>
       <div
         className={cn(
-          "group flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer hover:bg-muted/60 transition-colors duration-150 border border-transparent hover:border-border/50",
+          "grid cursor-pointer grid-cols-[2rem_minmax(0,1fr)_2rem] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-accent/40 [grid-template-areas:'avatar_title_menu'_'._fit_fit'] sm:grid-cols-[2rem_minmax(0,1fr)_7rem_9rem_2rem] sm:[grid-template-areas:'avatar_title_template_fit_menu']",
           isDeleting && "opacity-50 pointer-events-none",
         )}
         onClick={handleEdit}
       >
-        {/* Avatar */}
-        <div className="shrink-0 h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary overflow-hidden text-xs font-semibold">
-          {resume.photoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={resume.photoUrl}
-              alt={fullName || "Resume"}
-              className="h-full w-full object-cover"
-            />
-          ) : fullName ? (
-            <span>
-              {resume.firstName?.[0]}
-              {resume.lastName?.[0]}
-            </span>
-          ) : (
-            <FaUser className="size-3" />
-          )}
+        <div className="[grid-area:avatar]">
+          <ResumeAvatar resume={resume} fullName={fullName} size="sm" />
         </div>
 
-        {/* Title + meta */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium truncate">{resumeTitle}</p>
-          <p className="text-xs text-muted-foreground truncate">{lastEdited}</p>
-        </div>
-
-        {/* Template badge */}
-        <div className="hidden sm:block">
-          <TemplateBadge template={resume.template} />
-        </div>
-
-        {/* ATS Score */}
-        {typeof resume.atsScore === "number" && (
-          <div
-            className={cn(
-              "flex items-center gap-1.5 px-2 py-0.5 rounded-md border",
-              getAtsColor(resume.atsScore),
-            )}
+        <div className="min-w-0 [grid-area:title]">
+          <button
+            type="button"
+            className="block max-w-full truncate rounded-sm text-left text-sm font-semibold hover:underline"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleEdit();
+            }}
           >
-            <span className="text-xs font-bold">{resume.atsScore}</span>
-            <span className="text-[9px] font-semibold uppercase tracking-wider opacity-80">
-              ATS
+            {resumeTitle}
+          </button>
+          <p className="truncate text-xs text-muted-foreground">
+            <span className="capitalize sm:hidden">{resume.template}</span>
+            {lastEdited && (
+              <>
+                <span className="sm:hidden" aria-hidden="true">
+                  {" · "}
+                </span>
+                Edited {lastEdited}
+              </>
+            )}
+          </p>
+        </div>
+
+        <span className="hidden truncate text-sm capitalize text-muted-foreground [grid-area:template] sm:block">
+          {resume.template}
+        </span>
+
+        {hasScore && (
+          <div className="flex min-w-0 items-center gap-2 [grid-area:fit]">
+            <span
+              className="text-xs text-muted-foreground sm:hidden"
+              aria-hidden="true"
+            >
+              Completeness
             </span>
+            <TapeMeasure
+              size="sm"
+              label="Completeness"
+              value={resume.atsScore as number}
+              className="w-full max-w-44 sm:max-w-none"
+            />
           </div>
         )}
 
-        {/* Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            className="p-1 rounded-md hover:bg-muted focus:outline-none"
-            disabled={isDownloading[resume.id]}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {isDownloading[resume.id] ? (
-              <Loader2 className="size-4 text-muted-foreground animate-spin" />
-            ) : (
-              <MoreHorizontal className="size-4 text-muted-foreground" />
-            )}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-40">
-            <DropdownMenuItem onClick={handleEdit}>
-              <Pencil className="mr-2 size-3.5" />
-              Edit
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsRenameOpen(true);
-              }}
-            >
-              <Type className="mr-2 size-3.5" />
-              Rename
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleClone} disabled={isCloning}>
-              <Copy className="mr-2 size-3.5" />
-              {isCloning ? "Cloning…" : "Clone"}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={(e) => e.stopPropagation()} asChild>
-              <DownloadPdfMenuItem
-                resumeId={resume.id}
-                onStatusChange={updateDownloadingStatus}
-              />
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onClick={handleDelete}
-              disabled={isDeleting}
-            >
-              <Trash2 className="mr-2 size-3.5" />
-              {isDeleting ? "Deleting…" : "Delete"}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="[grid-area:menu]">
+          <ResumeActionsMenu
+            title={resumeTitle}
+            isDownloading={!!isDownloading[resume.id]}
+            isCloning={isCloning}
+            isDeleting={isDeleting}
+            onEdit={handleEdit}
+            onRename={() => setIsRenameOpen(true)}
+            onClone={handleClone}
+            onDelete={handleDelete}
+            download={
+              <DropdownMenuItem onClick={(e) => e.stopPropagation()} asChild>
+                <DownloadPdfMenuItem
+                  resumeId={resume.id}
+                  onStatusChange={updateDownloadingStatus}
+                />
+              </DropdownMenuItem>
+            }
+          />
+        </div>
       </div>
 
       <RenameResumeModal
@@ -451,6 +396,81 @@ export function ResumeListItem({
         onRenamed={(_, newTitle) => setResumeTitle(newTitle)}
       />
     </>
+  );
+}
+
+/**
+ * Shared actions menu for the card and list row. Handlers are owned by the
+ * caller; the download item is passed in as-is so each view keeps its own
+ * wiring.
+ */
+function ResumeActionsMenu({
+  title,
+  isDownloading,
+  isCloning,
+  isDeleting,
+  onEdit,
+  onRename,
+  onClone,
+  onDelete,
+  download,
+}: {
+  title: string;
+  isDownloading: boolean;
+  isCloning: boolean;
+  isDeleting: boolean;
+  onEdit: () => void;
+  onRename: () => void;
+  onClone: (e: React.MouseEvent) => void;
+  onDelete: (e: React.MouseEvent) => void;
+  download: React.ReactNode;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        className={menuTriggerClass}
+        disabled={isDownloading}
+        onClick={(e) => e.stopPropagation()}
+        aria-label={
+          isDownloading ? `Downloading ${title}` : `Actions for ${title}`
+        }
+      >
+        {isDownloading ? (
+          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <MoreHorizontal className="size-4" aria-hidden="true" />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem onClick={onEdit}>
+          <Pencil />
+          Edit
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={(e) => {
+            e.stopPropagation();
+            onRename();
+          }}
+        >
+          <Type />
+          Rename
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={onClone} disabled={isCloning}>
+          <Copy />
+          {isCloning ? "Duplicating…" : "Duplicate"}
+        </DropdownMenuItem>
+        {download}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={onDelete}
+          disabled={isDeleting}
+        >
+          <Trash2 />
+          {isDeleting ? "Deleting…" : "Delete"}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -484,11 +504,11 @@ function DownloadPdfMenuItem({
 
       downalodObject(filename, blob);
 
-      toast.success("Your PDF has been downloaded successfully.");
+      toast.success("PDF downloaded");
     } catch (error) {
       console.error("Error generating PDF:", error);
       toast.error(
-        "Something went wrong while generating your PDF. Please try again.",
+        "Couldn't generate the PDF. Check your connection and try again.",
       );
     } finally {
       onStatusChange?.(resumeId, false);
@@ -497,7 +517,7 @@ function DownloadPdfMenuItem({
 
   return (
     <DropdownMenuItem onClick={(e) => handleDownload(e, resumeId)}>
-      <FaFilePdf className="mr-2 size-3.5" />
+      <FileDown />
       Download PDF
     </DropdownMenuItem>
   );

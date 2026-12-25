@@ -51,7 +51,7 @@ function _SummaryForm({ data, onChange }: FormCompProps<"summary">) {
                 <FormControl>
                   <Textarea
                     {...field}
-                    placeholder="A brief, engaging text about yourself"
+                    placeholder="Two or three sentences on what you do and the work you want next"
                     className="h-28 resize-none"
                   />
                 </FormControl>

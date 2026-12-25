@@ -1,11 +1,10 @@
 "use client";
 
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Toggle, useToggle } from "@/hooks/use-toggle";
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
-import React, { Activity } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./button";
 
@@ -48,10 +47,7 @@ export const MobileMenuBackdrop = React.forwardRef<
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={toggle}
-          className={cn(
-            "fixed inset-0 z-40 bg-black/40 backdrop-blur-sm md:hidden",
-            className,
-          )}
+          className={cn("fixed inset-0 z-40 bg-black/50 md:hidden", className)}
           {...safeProps}
         />
       )}
@@ -61,18 +57,17 @@ export const MobileMenuBackdrop = React.forwardRef<
 MobileMenuBackdrop.displayName = "MobileMenuBackdrop";
 
 export const MobileMenu: React.FC<MobileMenuProps> = ({ children }) => {
-  const isMobile = useIsMobile();
   const toggle = useToggle();
+  // Trigger and panel hide themselves at md and up, so no viewport check is
+  // needed here (a width-dependent tree caused hydration mismatches).
   return (
-    <Activity mode={isMobile ? "visible" : "hidden"}>
-      <MenuContext.Provider value={{ toggle }}>{children}</MenuContext.Provider>
-    </Activity>
+    <MenuContext.Provider value={{ toggle }}>{children}</MenuContext.Provider>
   );
 };
 
 export const MobileMenuTrigger: React.FC<
   React.ComponentPropsWithoutRef<typeof Button>
-> = ({ children, asChild = true, className, ...props }) => {
+> = ({ children, asChild = false, className, ...props }) => {
   const { toggle } = useMobileMenu();
   const isOpen = toggle.value;
 
@@ -97,8 +92,10 @@ export const MobileMenuTrigger: React.FC<
       onClick={toggle}
       variant="ghost"
       size="icon"
-      className="relative h-10 w-10"
+      className={cn("relative size-10 md:hidden", className)}
       aria-label={toggle.value ? "Close menu" : "Open menu"}
+      aria-expanded={isOpen}
+      {...props}
     >
       {children || (
         <div className="relative h-6 w-6">
@@ -141,13 +138,17 @@ export const MobileMenuContent: React.FC<{ children?: React.ReactNode }> = ({
   const { toggle } = useMobileMenu();
   const isOpen = toggle.value;
 
+  // Closed on the server and on first paint, so document is only touched
+  // after the user opens the menu.
+  if (!isOpen) return null;
+
   return (
-    <Activity mode={isOpen ? "visible" : "hidden"}>
+    <>
       {createPortal(<MobileMenuBackdrop />, document.body)}
-      <div className="absolute top-full left-0 right-0 md:hidden bg-background border-t shadow-lg animate-in slide-in-from-top-5 z-50">
+      <div className="absolute top-full left-0 right-0 z-50 border-t bg-background text-foreground shadow-lg animate-in slide-in-from-top-5 [--ring:var(--mark)] md:hidden">
         <div className="px-4 py-3 space-y-3">{children}</div>
       </div>
-    </Activity>
+    </>
   );
 };
 
