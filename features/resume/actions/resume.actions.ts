@@ -12,6 +12,8 @@ import {
   getUserPlan,
 } from "@/lib/subscription";
 import { deleteImage, getUserId, uploadImage } from "@/server/action";
+import { analyzeResume } from "@/features/ats/engine/analyze";
+import { parseResumeToTemplateResume } from "@/features/editor/helpers/resume-helpers";
 
 export type RawResume = {
   id?: string;
@@ -78,36 +80,20 @@ export async function getResume(id: string) {
   return resume;
 }
 
-function calculateAtsScore(data: Partial<RawResume>): number {
-  let atsScore = 0;
-
-  // Core profile (30%)
-  if (data.firstName && data.lastName) atsScore += 10;
-  if (data.summary && data.summary.length > 50) atsScore += 20;
-
-  // Experience (30%)
-  const expCount = data.workExperiences?.length || 0;
-  if (expCount > 0) {
-    atsScore += Math.min(30, expCount * 10);
+/**
+ * The ATS readiness score saved with the resume, computed from the same data
+ * the templates render. The editor shows the same number live.
+ */
+function scoreResume(data: Partial<RawResume>): number {
+  try {
+    return analyzeResume(parseResumeToTemplateResume(data as RawResume), {
+      templateId: data.template,
+      jobDescription: data.jobDescription,
+    }).score;
+  } catch (error) {
+    console.error("[ats] Could not score resume", error);
+    return 0;
   }
-
-  // Education (15%)
-  const eduCount = data.educations?.length || 0;
-  if (eduCount > 0) atsScore += 15;
-
-  // Skills (15%)
-  const skillsCount = data.skills?.length || 0;
-  if (skillsCount > 4) atsScore += 15;
-  else if (skillsCount > 0) atsScore += 5;
-
-  // Extras (10%)
-  const projCount = data.projects?.length || 0;
-  const certCount = data.certifications?.length || 0;
-  if (projCount > 0 || certCount > 0) {
-    atsScore += 10;
-  }
-
-  return atsScore;
 }
 
 export async function createResume(
@@ -129,11 +115,12 @@ export async function createResume(
     ...rest
   } = data;
 
-  // const atsScore = calculateAtsScore(data);
+  const atsScore = scoreResume(data);
 
   return await prisma.resume.create({
     data: {
       ...rest,
+      atsScore,
       userId,
       workExperiences: {
         create: workExperiences,
@@ -189,12 +176,13 @@ export async function updateResume(
     ...rest
   } = data;
 
-  // const atsScore = calculateAtsScore(data);
+  const atsScore = scoreResume(data);
 
   return await prisma.resume.update({
     where: { id, userId },
     data: {
       ...rest,
+      atsScore,
       userId,
       links: {
         deleteMany: {},
