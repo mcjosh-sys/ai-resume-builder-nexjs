@@ -31,7 +31,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { GripHorizontal } from "lucide-react";
+import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
@@ -119,6 +119,7 @@ const _WorkExperienceForm = ({
           <div className="flex justify-center">
             <Button
               type="button"
+              variant="outline"
               onClick={() =>
                 append({
                   position: "",
@@ -129,6 +130,7 @@ const _WorkExperienceForm = ({
                 })
               }
             >
+              <Plus className="size-4" />
               Add work experience
             </Button>
           </div>
@@ -173,9 +175,12 @@ function WorkExperienceItem({
       }}
     >
       <div className="flex justify-between gap-2">
-        <span className="font-semibold">Work experience {index + 1}</span>
+        <span className="text-sm font-semibold">
+          Work experience {index + 1}
+        </span>
         <GripHorizontal
-          className="size-5 cursor-grab text-muted-foreground focus:outline-none"
+          className="size-5 cursor-grab rounded-sm text-muted-foreground"
+          aria-label={`Drag to reorder work experience ${index + 1}`}
           {...attributes}
           {...listeners}
         />
@@ -258,7 +263,14 @@ function WorkExperienceItem({
           </FormItem>
         )}
       />
-      <Button variant="destructive" type="button" onClick={() => remove(index)}>
+      <Button
+        variant="outline"
+        size="sm"
+        type="button"
+        className="text-destructive hover:text-destructive"
+        onClick={() => remove(index)}
+      >
+        <Trash2 className="size-4" />
         Remove
       </Button>
     </div>

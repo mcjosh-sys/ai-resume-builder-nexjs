@@ -34,9 +34,15 @@ const FormDiv: React.FC<PropsWithChildren> = ({ children }) => (
   <div className="flex flex-col gap-2">{children}</div>
 );
 
-const FormSpan: React.FC<{ label: string }> = ({ label = "" }) => (
-  <FormLabel className="text-muted-foreground text-sm capitalize">
+const FormSpan: React.FC<{ label: string; hint?: string }> = ({
+  label = "",
+  hint,
+}) => (
+  <FormLabel className="text-sm font-medium">
     {label}
+    {hint && (
+      <span className="font-normal text-muted-foreground">{hint}</span>
+    )}
   </FormLabel>
 );
 
@@ -86,11 +92,13 @@ export const RenameResumeModal = ({
         showCloseButton={!form.formState.isSubmitting}
         onEscapeKeyDown={(e) => e.preventDefault()}
         onInteractOutside={(e) => e.preventDefault()}
-        className="w-full sm:max-w-md max-w-md m-4"
+        className="sm:max-w-md"
       >
         <DialogHeader>
-          <DialogTitle className="text-xl mt-4">Rename Resume</DialogTitle>
-          <DialogDescription>Enter a new title for this resume.</DialogDescription>
+          <DialogTitle className="text-xl">Rename resume</DialogTitle>
+          <DialogDescription>
+            Use a name you&apos;ll recognise, such as the job it&apos;s for.
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -103,7 +111,10 @@ export const RenameResumeModal = ({
                     <FormDiv>
                       <FormSpan label="Title" />
                       <FormControl>
-                        <Input {...field} placeholder="Enter resume title" />
+                        <Input
+                          {...field}
+                          placeholder="For example, Data analyst at Northwind"
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormDiv>
@@ -115,9 +126,9 @@ export const RenameResumeModal = ({
               <LoadingButton
                 type="submit"
                 isLoading={form.formState.isSubmitting}
-                className="w-full mt-4"
+                className="mt-6 w-full"
               >
-                Save Changes
+                Rename
               </LoadingButton>
             </DialogFooter>
           </form>

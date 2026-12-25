@@ -17,6 +17,8 @@ export type ResumeMetadata = {
   atsScore: number | null;
   colorHex: string;
   template: string;
+  /** Display only: the resume's name. Not edited here and not auto-saved. */
+  title?: string;
 };
 
 /** The portion of resume state that participates in undo/redo history */
@@ -135,6 +137,7 @@ export const useResume = ({
             colorHex: parsedResume.metadata.colorHex,
             jobDescription: parsedResume.metadata.jobDescription,
             atsScore: parsedResume.metadata.atsScore,
+            title: parsedResume.metadata.title,
           },
         });
 

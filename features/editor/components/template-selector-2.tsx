@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/popover";
 import { FREE_TEMPLATES } from "@/lib/plans";
 import { cn } from "@/lib/utils";
-import { Camera, CheckIcon, ChevronDownIcon, Lock } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, Lock } from "lucide-react";
 import { useState } from "react";
 import { RESUME_TEMPLATES } from "../resource/templates";
 import { ResumePreview } from "./resume-preview";
@@ -83,6 +83,8 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
   const [lockedTemplate, setLockedTemplate] = useState<string | undefined>();
 
   const selected = RESUME_TEMPLATES.find((t) => t.id === selectedId) ?? RESUME_TEMPLATES[0];
+  const lockedTemplateName =
+    RESUME_TEMPLATES.find((t) => t.id === lockedTemplate)?.name ?? lockedTemplate;
 
   const isLocked = (templateId: string) =>
     userPlan === "FREE" &&
@@ -104,7 +106,7 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
       <UpgradePrompt
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
-        feature={`the "${lockedTemplate}" template`}
+        feature={`the ${lockedTemplateName} template`}
       />
 
       <Popover open={open} onOpenChange={setOpen}>
@@ -114,18 +116,20 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
             type="button"
             role="combobox"
             aria-expanded={open}
-            className="h-full flex-1 sm:flex-none gap-2"
+            aria-label={`Template: ${selected.name}`}
+            className="h-9 flex-1 gap-2 sm:flex-none"
           >
             <span
-              className={cn("h-3 w-3 rounded-full shrink-0", selected.accent)}
+              aria-hidden="true"
+              className={cn("size-3 shrink-0 rounded-sm", selected.accent)}
             />
             {selected.name}
-            <ChevronDownIcon className="ml-auto h-4 w-4 opacity-50 shrink-0" />
+            <ChevronDownIcon className="ml-auto size-4 shrink-0 text-muted-foreground" />
           </Button>
         </PopoverTrigger>
 
         <PopoverContent
-          className="w-115 p-0"
+          className="w-115 max-w-[calc(100vw-2rem)] p-0"
           side="bottom"
           align="end"
           sideOffset={6}
@@ -133,7 +137,7 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
           <Command>
             <CommandInput placeholder="Search templates…" />
             <CommandList className="max-h-105">
-              <CommandEmpty>No templates found.</CommandEmpty>
+              <CommandEmpty>No template by that name.</CommandEmpty>
               <CommandGroup heading="Templates">
                 {RESUME_TEMPLATES.map((template) => {
                   const isSelected = template.id === selectedId;
@@ -147,7 +151,7 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
                     >
                       {/* Mini template preview */}
                       <div className={cn(
-                        "h-17 w-12 shrink-0 overflow-hidden rounded border bg-white shadow-sm relative",
+                        "relative h-17 w-12 shrink-0 overflow-hidden rounded-sm border bg-paper",
                         locked && "opacity-60",
                       )}>
                         <div
@@ -161,8 +165,8 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
                           />
                         </div>
                         {locked && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-[1px]">
-                            <Lock className="size-3 text-muted-foreground" />
+                          <div className="absolute inset-0 flex items-center justify-center bg-background/60">
+                            <Lock className="size-3 text-foreground" aria-hidden="true" />
                           </div>
                         )}
                       </div>
@@ -170,22 +174,22 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
                       {/* Details */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-medium text-sm">{template.name}</span>
+                          <span className="text-sm font-semibold">{template.name}</span>
                           {template.supportsPhoto && (
-                            <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground leading-none">
-                              <Camera className="h-2.5 w-2.5" />
-                              Photo
+                            <span className="text-xs text-muted-foreground">
+                              With photo
                             </span>
                           )}
                           {locked && (
-                            <span className="inline-flex items-center gap-1 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-600 leading-none dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-400">
-                              <Lock className="h-2 w-2" />
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                              <Lock className="size-3" aria-hidden="true" />
                               Pro
                             </span>
                           )}
                           <span
+                            aria-hidden="true"
                             className={cn(
-                              "ml-auto h-2.5 w-2.5 rounded-full shrink-0",
+                              "ml-auto size-2.5 shrink-0 rounded-sm",
                               template.accent,
                             )}
                           />
@@ -193,15 +197,16 @@ export function TemplateSelector2({ selectedId, onSelect, userPlan = "FREE" }: T
                         <p className="text-xs text-muted-foreground mt-0.5 truncate">
                           {template.description}
                         </p>
-                        <p className="text-[11px] text-muted-foreground/70 mt-0.5 truncate">
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
                           {template.preview.subtitle}
                         </p>
                       </div>
 
                       {/* Selected check */}
                       <CheckIcon
+                        aria-hidden="true"
                         className={cn(
-                          "h-4 w-4 shrink-0 text-primary transition-opacity",
+                          "size-4 shrink-0 text-primary transition-opacity",
                           isSelected ? "opacity-100" : "opacity-0",
                         )}
                       />

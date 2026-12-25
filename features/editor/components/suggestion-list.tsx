@@ -1,17 +1,11 @@
 "use client";
 
-import { LoadingButton } from "@/components/loading-button";
+import { Button } from "@/components/ui/button";
 import { AISuggestion } from "@/features/ai/prompts/suggestion.prompt";
 import { cn } from "@/lib/utils";
-import {
-  ArrowLeftRight,
-  CheckCircle2,
-  Lightbulb,
-  PlusCircle,
-  Trash2,
-  Wand2,
-} from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useEditorContext } from "../contexts/editor-context";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -19,62 +13,54 @@ type SuggestionType = AISuggestion["type"];
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
-const TYPE_CONFIG: Record<
-  SuggestionType,
-  {
-    label: string;
-    icon: React.ElementType;
-    gradient: string;
-    badge: string;
-    iconBg: string;
-  }
-> = {
-  insert: {
-    label: "Insert",
-    icon: PlusCircle,
-    gradient:
-      "from-emerald-50 to-teal-50 border-emerald-200/80 dark:from-emerald-950/30 dark:to-teal-950/30 dark:border-emerald-800/50",
-    badge:
-      "bg-emerald-100 text-emerald-700 ring-1 ring-emerald-300 dark:bg-emerald-900/50 dark:text-emerald-300 dark:ring-emerald-700",
-    iconBg: "bg-emerald-500",
-  },
-  replace: {
-    label: "Replace",
-    icon: ArrowLeftRight,
-    gradient:
-      "from-blue-50 to-indigo-50 border-blue-200/80 dark:from-blue-950/30 dark:to-indigo-950/30 dark:border-blue-800/50",
-    badge:
-      "bg-blue-100 text-blue-700 ring-1 ring-blue-300 dark:bg-blue-900/50 dark:text-blue-300 dark:ring-blue-700",
-    iconBg: "bg-blue-500",
-  },
-  delete: {
-    label: "Remove",
-    icon: Trash2,
-    gradient:
-      "from-amber-50 to-orange-50 border-amber-200/80 dark:from-amber-950/30 dark:to-orange-950/30 dark:border-amber-800/50",
-    badge:
-      "bg-amber-100 text-amber-700 ring-1 ring-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:ring-amber-700",
-    iconBg: "bg-amber-500",
-  },
+const TYPE_LABEL: Record<SuggestionType, string> = {
+  insert: "Insert",
+  replace: "Replace",
+  delete: "Delete",
 };
 
 // ─── Empty State ─────────────────────────────────────────────────────────────
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-muted-foreground/20 bg-muted/20 px-6 py-10 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-        <Lightbulb className="size-5 text-muted-foreground" />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">
-          No suggestions yet
+    <div className="rounded-md border border-dashed px-4 py-8 text-center">
+      <p className="text-sm font-medium text-foreground">No suggestions yet</p>
+      <p className="mt-1 text-xs text-muted-foreground">
+        Paste a job description above and choose Suggest edits. Each edit
+        arrives here for you to accept or reject.
+      </p>
+    </div>
+  );
+}
+
+// ─── Chalk-marked change ─────────────────────────────────────────────────────
+
+/** Removed text gets a chalk strike, inserted text a dashed chalk underline. */
+function ChalkMarkedChange({ suggestion: s }: { suggestion: AISuggestion }) {
+  const original =
+    typeof s.original === "string" && s.original.trim() ? s.original : null;
+  const suggested =
+    typeof s.suggested === "string" && s.suggested.trim() ? s.suggested : null;
+
+  const showOriginal = s.type !== "insert" && original;
+  const showSuggested = s.type !== "delete" && suggested;
+
+  if (!showOriginal && !showSuggested) return null;
+
+  return (
+    <div className="space-y-1.5 rounded-md bg-muted/60 px-3 py-2 text-sm leading-relaxed">
+      {showOriginal && (
+        <p className="whitespace-pre-wrap text-muted-foreground">
+          <span className="sr-only">Removed: </span>
+          <del className="chalk-strike">{original}</del>
         </p>
-        <p className="mt-0.5 text-xs text-muted-foreground/60">
-          Paste a job description above and click &quot;Analyze &amp;
-          Optimize&quot;
+      )}
+      {showSuggested && (
+        <p className="whitespace-pre-wrap text-foreground">
+          <span className="sr-only">Added: </span>
+          <ins className="chalk-insert">{suggested}</ins>
         </p>
-      </div>
+      )}
     </div>
   );
 }
@@ -83,16 +69,20 @@ function EmptyState() {
 
 type SuggestionItemProps = {
   suggestion: AISuggestion;
+  sectionTitle: string;
   isApplying: boolean;
   isAnyApplying: boolean;
   onApply: (suggestion: AISuggestion) => void;
+  onReject?: (suggestion: AISuggestion) => void;
 };
 
 function SuggestionItem({
   suggestion: s,
+  sectionTitle,
   isApplying,
   isAnyApplying,
   onApply,
+  onReject,
 }: SuggestionItemProps) {
   const [removing, setRemoving] = useState(false);
   const [applied, setApplied] = useState(false);
@@ -108,100 +98,70 @@ function SuggestionItem({
     prevIsApplyingRef.current = isApplying;
   }, [isApplying]);
 
-  const config = TYPE_CONFIG[s.type];
-  const Icon = config.icon;
-
   return (
-    <div
+    <article
+      aria-label={`${TYPE_LABEL[s.type]} in ${sectionTitle}: ${s.label}`}
       className={cn(
-        // base layout
-        "relative overflow-hidden rounded-2xl border bg-linear-to-br p-4 shadow-sm",
-        "transition-all duration-500 ease-in-out",
-        config.gradient,
-        // removal animation
+        "overflow-hidden rounded-lg border bg-card p-3",
+        "transition-[max-height,opacity,padding,border-color] duration-500 ease-out",
         removing
-          ? "pointer-events-none max-h-0 scale-95 border-0 p-0 opacity-0"
-          : "max-h-125 opacity-100",
-        // applied flash
-        applied && !removing && "ring-2 ring-emerald-400 ring-offset-1",
+          ? "pointer-events-none max-h-0 border-0 p-0 opacity-0"
+          : "max-h-[80rem] opacity-100",
+        applied && !removing && "border-success",
       )}
     >
-      {/* ── Header row ── */}
-      <div className="mb-3 flex items-start gap-3">
-        {/* type icon bubble */}
-        <div
-          className={cn(
-            "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl text-white shadow-sm",
-            config.iconBg,
-          )}
-        >
-          <Icon className="size-3.5" />
-        </div>
-
-        {/* label + badges */}
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-snug text-foreground/90">
-            {s.label}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {/* type badge */}
-            <span
-              className={cn(
-                "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-                config.badge,
-              )}
-            >
-              {config.label}
-            </span>
-            {/* section badge */}
-            <span className="inline-flex items-center rounded-full bg-background/60 px-2 py-0.5 text-[10px] font-medium text-muted-foreground ring-1 ring-black/5">
-              {s.sectionId}
-            </span>
-          </div>
-        </div>
-
-        {/* success checkmark */}
-        <div
-          className={cn(
-            "shrink-0 transition-all duration-300",
-            applied && !removing
-              ? "scale-100 opacity-100"
-              : "scale-50 opacity-0",
-          )}
-        >
-          <CheckCircle2 className="size-5 text-emerald-500" />
-        </div>
+      {/* Type and section */}
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs text-muted-foreground">
+          <span className="font-semibold text-foreground">
+            {TYPE_LABEL[s.type]}
+          </span>
+          <span aria-hidden="true"> · </span>
+          <span>{sectionTitle}</span>
+        </p>
+        {applied && !removing && (
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-success">
+            <Check className="size-3.5" aria-hidden="true" />
+            Accepted
+          </span>
+        )}
       </div>
 
-      {/* ── Suggested content preview ── */}
-      {s.suggested && typeof s.suggested === "string" && (
-        <div className="mb-3 rounded-xl bg-background/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground backdrop-blur-sm ring-1 ring-black/5">
-          <span className="mr-1 font-semibold text-foreground/70">
-            Suggested:
-          </span>
-          <span className="line-clamp-3">{s.suggested}</span>
-        </div>
-      )}
+      <p className="mt-1 text-sm font-semibold leading-snug">{s.label}</p>
 
-      {/* ── Apply button ── */}
-      <LoadingButton
-        variant="default"
-        size="sm"
-        className={cn(
-          "w-full gap-2 rounded-xl font-semibold transition-all",
-          "bg-foreground/90 text-background hover:bg-foreground",
-          applied && "bg-emerald-500 hover:bg-emerald-500",
+      <div className="mt-2">
+        <ChalkMarkedChange suggestion={s} />
+      </div>
+
+      {/* Decision */}
+      <div className="mt-3 flex gap-2">
+        <Button
+          size="sm"
+          className="flex-1"
+          onClick={() => onApply(s)}
+          disabled={isAnyApplying || applied}
+        >
+          {isApplying ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Check className="size-4" aria-hidden="true" />
+          )}
+          {isApplying ? "Accepting…" : applied ? "Accepted" : "Accept"}
+        </Button>
+        {onReject && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-1"
+            onClick={() => onReject(s)}
+            disabled={isAnyApplying || applied}
+          >
+            <X className="size-4" aria-hidden="true" />
+            Reject
+          </Button>
         )}
-        onClick={() => onApply(s)}
-        disabled={isAnyApplying && !isApplying}
-        isLoading={isApplying}
-      >
-        <div className="flex items-center gap-2">
-          {!isApplying && <Wand2 className="size-3.5" />}
-          {applied ? "Applied!" : "Apply Suggestion"}
-        </div>
-      </LoadingButton>
-    </div>
+      </div>
+    </article>
   );
 }
 
@@ -211,14 +171,23 @@ export type SuggestionListProps = {
   suggestions: AISuggestion[];
   applyingId: string | null;
   onApply: (suggestion: AISuggestion) => void;
+  /** Dismiss a suggestion without applying it. */
+  onReject?: (suggestion: AISuggestion) => void;
 };
 
 export function SuggestionList({
   suggestions,
   applyingId,
   onApply,
+  onReject,
 }: SuggestionListProps) {
+  const {
+    stepper: { steps },
+  } = useEditorContext();
   const handleApply = useCallback((s: AISuggestion) => onApply(s), [onApply]);
+
+  const sectionTitle = (sectionId: string) =>
+    steps.find((step) => step.id === sectionId)?.title ?? sectionId;
 
   if (suggestions.length === 0) {
     return <EmptyState />;
@@ -230,9 +199,11 @@ export function SuggestionList({
         <SuggestionItem
           key={s.id}
           suggestion={s}
+          sectionTitle={sectionTitle(s.sectionId)}
           isApplying={applyingId === s.id}
           isAnyApplying={applyingId !== null}
           onApply={handleApply}
+          onReject={onReject}
         />
       ))}
     </div>

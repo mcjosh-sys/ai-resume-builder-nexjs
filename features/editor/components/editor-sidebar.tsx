@@ -22,10 +22,10 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  FileText,
   GripVertical,
   Lock,
   Plus,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -81,33 +81,49 @@ function SidebarStepItem({
         onDragEnd={onDragEnd}
         onClick={() => onSelect(step.id)}
         tooltip={step.title}
+        aria-current={isActive ? "step" : undefined}
         className={cn(
-          "h-auto items-start gap-2.5 py-2.5 rounded-lg transition-colors",
-          !isEnabled && "opacity-50",
+          "h-auto items-start gap-2.5 rounded-md py-2.5 transition-colors",
+          "data-[active=true]:bg-accent data-[active=true]:text-accent-foreground",
+          !isEnabled && "opacity-60",
           draggingStepId === step.id && "opacity-40",
           dragOverStepId === step.id &&
             !isHeader &&
-            "border border-primary/50 bg-primary/5",
-          isActive && "font-medium",
+            "outline-2 outline-dashed outline-mark -outline-offset-2",
         )}
       >
         {/* Drag handle */}
         {!isHeader ? (
-          <GripVertical className="mt-0.5 size-3.5 shrink-0 cursor-grab text-muted-foreground/50" />
+          <GripVertical className="mt-0.5 size-3.5 shrink-0 cursor-grab text-muted-foreground/70" />
         ) : (
           <span className="size-3.5 shrink-0" />
         )}
 
-        {/* Section icon */}
+        {/* Section icon: the active section takes the primary mark */}
         {Icon ? (
-          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <Icon
+            className={cn(
+              "mt-0.5 size-4 shrink-0",
+              isActive ? "text-primary" : "text-muted-foreground",
+            )}
+          />
         ) : (
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <FileText
+            className={cn(
+              "mt-0.5 size-4 shrink-0",
+              isActive ? "text-primary" : "text-muted-foreground",
+            )}
+          />
         )}
 
         {/* Title + description */}
-        <span className="flex flex-1 flex-col gap-0.5 text-left min-w-0">
-          <span className="truncate text-sm font-medium leading-tight">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+          <span
+            className={cn(
+              "truncate text-sm leading-tight",
+              isActive ? "font-bold" : "font-medium",
+            )}
+          >
             {step.title}
           </span>
           {step.sidebarDesc && (
@@ -119,8 +135,11 @@ function SidebarStepItem({
 
         {/* Right action area */}
         {isHeader ? (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-            <Lock className="size-2.5" />
+          <span
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground"
+            title="This section is always shown first"
+          >
+            <Lock className="size-3" aria-hidden="true" />
             Fixed
           </span>
         ) : (
@@ -247,18 +266,14 @@ export function EditorSidebar() {
     <>
       <Sidebar
         variant="sidebar"
-        className="bg-background overflow-x-hidden xm:h-[calc(100vh-4rem)] xm:top-16"
+        className="overflow-x-hidden xm:top-16 xm:h-[calc(100vh-4rem)]"
       >
         <SidebarHeader className="gap-3 px-3 pt-4 pb-2">
-          <Logo className="xm:hidden" link="/dashboard" />
-          <div className="space-y-0.5">
-            <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-              Editor
-            </p>
-            <p className="text-sm font-semibold">Resume Outline</p>
-          </div>
+          <Logo className="text-foreground xm:hidden" link="/dashboard" />
+          <h2 className="px-1 text-sm font-semibold">Sections</h2>
           <SidebarInput
-            placeholder="Filter sections…"
+            placeholder="Filter sections"
+            aria-label="Filter sections"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
           />
@@ -269,8 +284,9 @@ export function EditorSidebar() {
         <SidebarContent>
           {/* Enabled sections */}
           <SidebarGroup>
-            <SidebarGroupLabel className="text-xs font-semibold text-muted-foreground">
-              Sections ({enabledSteps.length})
+            <SidebarGroupLabel className="text-xs font-medium text-muted-foreground">
+              Shown on the page
+              <span className="ml-1 tabular-nums">({enabledSteps.length})</span>
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
@@ -296,9 +312,15 @@ export function EditorSidebar() {
                 <button
                   type="button"
                   onClick={() => setDisabledOpen((v) => !v)}
-                  className="flex w-full items-center justify-between px-2 py-1 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                  aria-expanded={disabledOpen}
+                  className="flex w-full items-center justify-between rounded-sm px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <span>Hidden ({disabledSteps.length})</span>
+                  <span>
+                    Hidden{" "}
+                    <span className="tabular-nums">
+                      ({disabledSteps.length})
+                    </span>
+                  </span>
                   <ChevronDown
                     className={cn(
                       "size-3.5 transition-transform duration-200",
@@ -335,7 +357,7 @@ export function EditorSidebar() {
             onClick={() => addSectionModal.open()}
           >
             <Plus className="size-4" />
-            Add Section
+            Add section
           </Button>
         </SidebarFooter>
       </Sidebar>

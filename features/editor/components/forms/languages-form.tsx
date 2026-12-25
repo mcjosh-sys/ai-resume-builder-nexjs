@@ -36,7 +36,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isEqual } from "lodash";
-import { GripHorizontal, X } from "lucide-react";
+import { GripHorizontal, Plus, X } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
@@ -58,22 +58,6 @@ const LEVEL_LABELS: Record<string, string> = {
   NATIVE: "Native",
 };
 
-const LEVEL_COLORS: Record<string, string> = {
-  BEGINNER: "bg-slate-100 text-slate-600 border-slate-200",
-  INTERMEDIATE: "bg-blue-50 text-blue-600 border-blue-200",
-  ADVANCED: "bg-indigo-50 text-indigo-600 border-indigo-200",
-  FLUENT: "bg-violet-50 text-violet-600 border-violet-200",
-  NATIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
-};
-
-const LEVEL_ACTIVE_COLORS: Record<string, string> = {
-  BEGINNER: "bg-slate-500 text-white border-slate-500",
-  INTERMEDIATE: "bg-blue-500 text-white border-blue-500",
-  ADVANCED: "bg-indigo-500 text-white border-indigo-500",
-  FLUENT: "bg-violet-500 text-white border-violet-500",
-  NATIVE: "bg-emerald-500 text-white border-emerald-500",
-};
-
 function LevelPicker({
   value,
   onChange,
@@ -90,10 +74,13 @@ function LevelPicker({
           <button
             key={level}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(level)}
             className={cn(
-              "rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors",
-              isActive ? LEVEL_ACTIVE_COLORS[level] : LEVEL_COLORS[level],
+              "rounded-sm border px-2 py-0.5 text-xs font-medium transition-colors",
+              isActive
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-background text-muted-foreground hover:text-foreground",
             )}
           >
             {LEVEL_LABELS[level]}
@@ -197,8 +184,10 @@ function _LanguagesForm({ data, onChange }: FormCompProps<"languages">) {
         <div className="flex justify-center pt-1">
           <Button
             type="button"
+            variant="outline"
             onClick={() => append({ name: "", level: "INTERMEDIATE" })}
           >
+            <Plus className="size-4" />
             Add language
           </Button>
         </div>
@@ -232,13 +221,14 @@ function LanguageRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "space-y-1.5 rounded-lg border p-3",
+        "space-y-1.5 rounded-md border bg-background p-3",
         isDragging && "relative z-50 opacity-80",
       )}
     >
       <div className="flex items-center gap-2">
         <GripHorizontal
-          className="size-4 shrink-0 cursor-grab text-muted-foreground"
+          className="size-4 shrink-0 cursor-grab rounded-sm text-muted-foreground"
+          aria-label={`Drag to reorder language ${index + 1}`}
           {...attributes}
           {...listeners}
         />
@@ -275,6 +265,7 @@ function LanguageRow({
           variant="ghost"
           size="icon"
           className="shrink-0 text-muted-foreground hover:text-destructive"
+          aria-label={`Remove language ${index + 1}`}
           onClick={() => remove(index)}
         >
           <X className="size-4" />

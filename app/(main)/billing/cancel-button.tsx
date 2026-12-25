@@ -36,8 +36,10 @@ export function CancelSubscriptionButton() {
       });
       router.refresh();
     } else {
-      toast.error("Could not cancel subscription", {
-        description: result.error,
+      toast.error("Couldn't cancel the subscription", {
+        description: [result.error, "Try again, or email support@cvcopilot.app."]
+          .filter(Boolean)
+          .join(". "),
         position: "top-center",
       });
     }
@@ -46,7 +48,11 @@ export function CancelSubscriptionButton() {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
-        <Button variant="outline" size="sm" className="text-destructive border-destructive/30 hover:bg-destructive/10">
+        <Button
+          variant="outline"
+          size="sm"
+          className="border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
+        >
           Cancel subscription
         </Button>
       </AlertDialogTrigger>
@@ -54,21 +60,22 @@ export function CancelSubscriptionButton() {
         <AlertDialogHeader>
           <AlertDialogTitle>Cancel your Pro subscription?</AlertDialogTitle>
           <AlertDialogDescription>
-            You&apos;ll keep Pro access until the end of your current billing
-            period. After that, your account will revert to the Free plan and
-            you&apos;ll lose access to Pro-only templates, AI Rewrite, and AI
-            Tailor.
+            You&apos;ll keep Pro until the end of the current billing period.
+            After that your account moves to the Free plan, and Pro-only
+            templates, AI Rewrite and AI Tailor to Job stop being available.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep my subscription</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={handleCancel}
             disabled={loading}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {loading && <Loader2 className="size-4 animate-spin" />}
-            Yes, cancel
+            {loading && (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            Cancel subscription
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

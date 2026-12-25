@@ -48,6 +48,11 @@ type DownloadPdfButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
 //   iconOnly?: boolean;
 // }
 
+const NOT_READY_ERROR =
+  "The resume is still loading. Wait a moment, then download again.";
+const GENERATE_ERROR =
+  "Couldn't create the PDF. Check your connection and download again.";
+
 export function DownloadPdfButton({
   resumeId,
   steps,
@@ -82,13 +87,13 @@ export function DownloadPdfButton({
   const downloadPdf = async () => {
     // await loadResume();
     if (!templateData.resume) {
-      toast.error("Failed to load resume");
+      toast.error(NOT_READY_ERROR);
       return;
     }
 
     const resumePreview = document.getElementById("resumePdf");
     if (!resumePreview) {
-      toast.error("Failed to load resume");
+      toast.error(NOT_READY_ERROR);
       return;
     }
 
@@ -118,14 +123,12 @@ export function DownloadPdfButton({
       const filename = `${templateData.resume.firstName} ${templateData.resume.lastName} - ${templateData.resume.jobTitle?.join?.("_") || "Resume"}.pdf`;
       downalodObject(filename, blob);
 
-      toast.success("Your PDF has been downloaded successfully.");
+      toast.success("PDF downloaded");
 
       onSuccess?.();
     } catch (error) {
       console.error("Error generating PDF:", error);
-      toast.error(
-        "Something went wrong while generating your PDF. Please try again.",
-      );
+      toast.error(GENERATE_ERROR);
       onError?.(error);
     } finally {
       setIsLoading(false);
@@ -155,14 +158,12 @@ export function DownloadPdfButton({
 
       downalodObject(filename, blob);
 
-      toast.success("Your PDF has been downloaded successfully.");
+      toast.success("PDF downloaded");
 
       onSuccess?.();
     } catch (error) {
       console.error("Error generating PDF:", error);
-      toast.error(
-        "Something went wrong while generating your PDF. Please try again.",
-      );
+      toast.error(GENERATE_ERROR);
       onError?.(error);
     } finally {
       setIsLoading(false);
@@ -182,6 +183,7 @@ export function DownloadPdfButton({
       <Button
         onClick={handleDownload}
         disabled={isLoading || props.disabled}
+        aria-busy={isLoading || undefined}
         className={cn(
           "inline-grid [grid-template-areas:'stack'] relative justify-items-center items-center overflow-hidden",
           className,
@@ -189,19 +191,20 @@ export function DownloadPdfButton({
         {...props}
       >
         <Loader2
+          aria-hidden="true"
           className={cn(
             "[grid-area:stack] transition-opacity",
             isLoading ? "visible animate-spin" : "invisible opacity-0",
           )}
         />
-        <div
+        <span
           className={cn(
-            "[grid-area:stack] transition-opacity",
+            "inline-flex items-center gap-2 [grid-area:stack] transition-opacity",
             !isLoading ? "visible opacity-100" : "invisible opacity-0",
           )}
         >
-          {children ? children : <Download />}
-        </div>
+          {children ? children : <Download aria-hidden="true" />}
+        </span>
       </Button>
       {templateData.resume && (
         <div id="resumePdf" className="h-0 w-0 overflow-hidden">

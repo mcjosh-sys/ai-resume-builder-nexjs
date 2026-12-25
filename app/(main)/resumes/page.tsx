@@ -12,36 +12,32 @@ export default async function ResumesListPage() {
 
   return (
     <PageWrapper>
-      {/* Header */}
-      <header className="flex items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link
-              href="/dashboard"
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
-            >
-              <ChevronLeft className="size-3" />
-              Dashboard
-            </Link>
+      <header className="space-y-3">
+        <Link
+          href="/dashboard"
+          className="-ml-1 inline-flex items-center gap-1 rounded-sm px-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Dashboard
+        </Link>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2">
+            <h1 className="font-display text-3xl font-bold leading-tight sm:text-4xl [font-variation-settings:'opsz'_48]">
+              All resumes
+            </h1>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {resumes.length === 0
+                ? "You haven't made a resume yet."
+                : `${resumes.length} resume${resumes.length !== 1 ? "s" : ""}, most recently edited first`}
+            </p>
           </div>
-          <h1 className="text-xl font-bold">My Resumes</h1>
-          <p className="text-sm text-muted-foreground">
-            {resumes.length === 0
-              ? "You haven't created any resumes yet."
-              : `${resumes.length} resume${resumes.length !== 1 ? "s" : ""}`}
-          </p>
-        </div>
-
-        {/* Create button — rendered as a small inline call-to-action */}
-        {resumes.length > 0 && (
           <div className="shrink-0">
             <CreateResumeCard asButton />
           </div>
-        )}
+        </div>
       </header>
 
-      {/* Resume grid */}
-      <ResumesList resumes={resumes} showCreateButton />
+      <ResumesList resumes={resumes} />
     </PageWrapper>
   );
 }

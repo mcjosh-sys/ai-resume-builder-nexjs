@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-25T18:32:55+00:00",
+  "title": "Design System: CV Copilot",
+  "extensions": {
+    "colorMeta": {
+      "cloth": {
+        "role": "primary",
+        "displayName": "Worsted Navy",
+        "canonical": "oklch(0.27 0.055 266)",
+        "tonalRamp": [
+          "oklch(0.15 0.027 266)",
+          "oklch(0.25 0.034 266)",
+          "oklch(0.35 0.041 266)",
+          "oklch(0.48 0.050 266)",
+          "oklch(0.60 0.052 266)",
+          "oklch(0.72 0.043 266)",
+          "oklch(0.84 0.035 266)",
+          "oklch(0.95 0.027 266)"
+        ]
+      },
+      "tape": {
+        "role": "primary",
+        "displayName": "Tape Yellow",
+        "canonical": "oklch(0.83 0.15 85)",
+        "tonalRamp": [
+          "oklch(0.15 0.074 85)",
+          "oklch(0.25 0.093 85)",
+          "oklch(0.35 0.112 85)",
+          "oklch(0.48 0.137 85)",
+          "oklch(0.60 0.140 85)",
+          "oklch(0.72 0.118 85)",
+          "oklch(0.84 0.095 85)",
+          "oklch(0.95 0.074 85)"
+        ]
+      },
+      "mark": {
+        "role": "secondary",
+        "displayName": "Chalk Blue Mark",
+        "canonical": "oklch(0.52 0.13 255)",
+        "tonalRamp": [
+          "oklch(0.15 0.064 255)",
+          "oklch(0.25 0.080 255)",
+          "oklch(0.35 0.097 255)",
+          "oklch(0.48 0.118 255)",
+          "oklch(0.60 0.122 255)",
+          "oklch(0.72 0.102 255)",
+          "oklch(0.84 0.082 255)",
+          "oklch(0.95 0.064 255)"
+        ]
+      },
+      "chalk-blue": {
+        "role": "secondary",
+        "displayName": "Chalk Blue on Cloth",
+        "canonical": "oklch(0.76 0.07 252)",
+        "tonalRamp": [
+          "oklch(0.15 0.034 252)",
+          "oklch(0.25 0.043 252)",
+          "oklch(0.35 0.052 252)",
+          "oklch(0.48 0.064 252)",
+          "oklch(0.60 0.066 252)",
+          "oklch(0.72 0.055 252)",
+          "oklch(0.84 0.044 252)",
+          "oklch(0.95 0.034 252)"
+        ]
+      },
+      "pin": {
+        "role": "tertiary",
+        "displayName": "Pin Red",
+        "canonical": "oklch(0.53 0.19 26)",
+        "tonalRamp": [
+          "oklch(0.15 0.093 26)",
+          "oklch(0.25 0.117 26)",
+          "oklch(0.35 0.142 26)",
+          "oklch(0.48 0.173 26)",
+          "oklch(0.60 0.178 26)",
+          "oklch(0.72 0.149 26)",
+          "oklch(0.84 0.120 26)",
+          "oklch(0.95 0.093 26)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pattern Paper Ground",
+        "canonical": "oklch(0.975 0.004 262)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 262)",
+          "oklch(0.25 0.012 262)",
+          "oklch(0.35 0.015 262)",
+          "oklch(0.48 0.018 262)",
+          "oklch(0.60 0.019 262)",
+          "oklch(0.72 0.016 262)",
+          "oklch(0.84 0.013 262)",
+          "oklch(0.95 0.010 262)"
+        ]
+      },
+      "chalk": {
+        "role": "neutral",
+        "displayName": "Chalk",
+        "canonical": "oklch(0.965 0.004 260)",
+        "tonalRamp": [
+          "oklch(0.15 0.010 260)",
+          "oklch(0.25 0.012 260)",
+          "oklch(0.35 0.015 260)",
+          "oklch(0.48 0.018 260)",
+          "oklch(0.60 0.019 260)",
+          "oklch(0.72 0.016 260)",
+          "oklch(0.84 0.013 260)",
+          "oklch(0.95 0.010 260)"
+        ]
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Cloth",
+        "canonical": "oklch(0.235 0.05 266)",
+        "tonalRamp": [
+          "oklch(0.15 0.025 266)",
+          "oklch(0.25 0.031 266)",
+          "oklch(0.35 0.037 266)",
+          "oklch(0.48 0.046 266)",
+          "oklch(0.60 0.047 266)",
+          "oklch(0.72 0.039 266)",
+          "oklch(0.84 0.032 266)",
+          "oklch(0.95 0.025 266)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing hero headline only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings, plan prices and template names."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step, card and plan titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Leads, descriptions and interface copy."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, badges, field labels and metadata."
+      },
+      "chalk": {
+        "displayName": "Chalk",
+        "purpose": "Annotations a tailor would write on the cloth, and step numerals."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pattern-piece",
+        "value": "0 30px 50px -20px rgb(0 0 0 / 0.55)",
+        "purpose": "White paper pinned to the hero cloth."
+      },
+      {
+        "name": "tape-strip",
+        "value": "0 6px 14px -8px rgb(0 0 0 / 0.6)",
+        "purpose": "Tape measure lying across the hero."
+      },
+      {
+        "name": "pin",
+        "value": "0 2px 3px rgb(0 0 0 / 0.4)",
+        "purpose": "Red pins."
+      }
+    ],
+    "motion": [
+      {
+        "name": "chalk-draw",
+        "value": "0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.5s",
+        "purpose": "Hero chalk strike drawing itself once."
+      },
+      {
+        "name": "chalk-reveal",
+        "value": "0.6s cubic-bezier(0.16, 1, 0.3, 1) 1.3s",
+        "purpose": "Hero replacement line appearing after the strike."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All animation and transition durations under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "xm",
+        "value": "900px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tape Button",
+      "kind": "button",
+      "refersTo": "button-tape",
+      "description": "The one decisive action per view.",
+      "html": "<button class=\"ds-btn-tape\">Start free</button>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-btn-tape{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer;transition:background-color .15s,border-color .15s,filter .15s;height:48px;padding:0 24px;font-size:16px;border:none;background:var(--tape);color:var(--tape-ink);}.ds-btn-tape:hover{filter:brightness(.95);}.ds-btn-tape:active{filter:brightness(.9);}.ds-btn-tape:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklch,var(--mark) 50%,transparent);}"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Default action on paper surfaces (cloth fill in light mode).",
+      "html": "<button class=\"ds-btn-primary\">Accept</button>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer;transition:background-color .15s,border-color .15s,filter .15s;height:36px;padding:8px 16px;border:none;background:var(--cloth);color:var(--chalk);}.ds-btn-primary:hover{background:color-mix(in oklch,var(--cloth) 90%,transparent);}.ds-btn-primary:active{filter:brightness(.9);}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklch,var(--mark) 50%,transparent);}"
+    },
+    {
+      "name": "Chalk Button",
+      "kind": "button",
+      "refersTo": "button-chalk",
+      "description": "Secondary action on navy cloth.",
+      "html": "<div class=\"ds-cloth\"><button class=\"ds-btn-chalk\">Sign in</button></div>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-cloth{background:var(--cloth);padding:16px;}.ds-btn-chalk{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:6px;font-weight:600;font-size:14px;cursor:pointer;transition:background-color .15s,border-color .15s,filter .15s;height:36px;padding:8px 16px;background:transparent;color:var(--chalk);border:1px solid color-mix(in oklch,var(--chalk) 35%,transparent);}.ds-btn-chalk:hover{border-color:color-mix(in oklch,var(--chalk) 60%,transparent);background:color-mix(in oklch,var(--chalk) 10%,transparent);}.ds-btn-chalk:active{background:color-mix(in oklch,var(--chalk) 16%,transparent);}.ds-btn-chalk:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in oklch,var(--chalk-blue) 50%,transparent);}"
+    },
+    {
+      "name": "Chalk Field",
+      "kind": "input",
+      "refersTo": "input-chalk",
+      "description": "Dashed chalk input on cloth; turns solid tape yellow on focus.",
+      "html": "<div class=\"ds-cloth\"><input class=\"ds-input-chalk\" placeholder=\"Which job should it fit?\"></div>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-cloth{background:var(--cloth);padding:16px;}.ds-input-chalk{height:48px;width:100%;box-sizing:border-box;padding:0 16px;border-radius:6px;border:2px dashed color-mix(in oklch,var(--chalk) 55%,transparent);background:transparent;color:var(--chalk);font:inherit;font-size:16px;}.ds-input-chalk::placeholder{color:var(--chalk-muted);}.ds-input-chalk:hover{border-color:color-mix(in oklch,var(--chalk) 70%,transparent);}.ds-input-chalk:focus-visible{outline:none;border-style:solid;border-color:var(--tape);}.ds-input-chalk:active{border-color:var(--tape);}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat paper card with a hairline rule; never nested.",
+      "html": "<div class=\"ds-card\"><strong>Data analyst resume</strong><p>Edited 2 days ago</p></div>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-card{background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:20px;}.ds-card p{margin:6px 0 0;color:var(--ink-muted);font-size:14px;}.ds-card:hover{border-color:color-mix(in oklch,var(--ink) 25%,transparent);}.ds-card:focus-visible{outline:2px solid var(--mark);outline-offset:2px;}.ds-card:active{border-color:var(--mark);}"
+    },
+    {
+      "name": "Free Badge",
+      "kind": "chip",
+      "refersTo": "badge-free",
+      "description": "Marks free templates and plans.",
+      "html": "<span class=\"ds-badge-free\">Free</span>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-badge-free{display:inline-block;background:var(--tape);color:var(--tape-ink);border-radius:4px;padding:2px 8px;font-size:12px;font-weight:700;}.ds-badge-free:hover{filter:brightness(.97);}.ds-badge-free:focus-visible{outline:2px solid var(--mark);outline-offset:2px;}.ds-badge-free:active{filter:brightness(.94);}"
+    },
+    {
+      "name": "Tape Measure",
+      "kind": "custom",
+      "description": "Signature meter for completeness and fit.",
+      "html": "<div class=\"ds-tape\" role=\"meter\" aria-valuenow=\"70\" aria-valuemin=\"0\" aria-valuemax=\"100\" aria-label=\"Completeness\"><span class=\"ds-tape-rest\" style=\"width:30%\"></span><span class=\"ds-tape-mark\" style=\"left:70%\"></span></div><span class=\"ds-tape-label\">70%</span>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-tape{position:relative;display:inline-block;width:160px;height:14px;vertical-align:middle;border-radius:2px;overflow:hidden;background-color:var(--tape);background-image:repeating-linear-gradient(90deg,transparent 0 9px,color-mix(in oklch,var(--tape-ink) 70%,transparent) 9px 10px),repeating-linear-gradient(90deg,transparent 0 49px,var(--tape-ink) 49px 50px);background-size:10px 30%,50px 55%;background-repeat:repeat-x;}.ds-tape-rest{position:absolute;top:0;bottom:0;right:0;background:color-mix(in oklch,var(--tape-ink) 55%,transparent);mix-blend-mode:multiply;}.ds-tape-mark{position:absolute;top:0;bottom:0;width:2px;background:var(--cloth);}.ds-tape-label{margin-left:8px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);}.ds-tape:hover{filter:brightness(.98);}.ds-tape:focus-visible{outline:2px solid var(--mark);outline-offset:2px;}.ds-tape:active{filter:brightness(.96);}"
+    },
+    {
+      "name": "Chalk Marks",
+      "kind": "custom",
+      "description": "Suggested edits: strike what goes, dashed underline what comes in.",
+      "html": "<p class=\"ds-marks\"><span class=\"ds-strike\">Hard-working analyst with a passion for data.</span> <span class=\"ds-insert\">Data analyst with four years in retail forecasting.</span></p>",
+      "css": ":host{--cloth:oklch(0.27 0.055 266);--chalk:oklch(0.965 0.004 260);--chalk-muted:oklch(0.84 0.02 262);--chalk-blue:oklch(0.76 0.07 252);--mark:oklch(0.52 0.13 255);--tape:oklch(0.83 0.15 85);--tape-ink:oklch(0.2 0.03 266);--pin:oklch(0.53 0.19 26);--paper:oklch(0.995 0.002 260);--ink:oklch(0.21 0.03 266);--ink-muted:oklch(0.47 0.025 264);--rule:oklch(0.89 0.01 262);font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif;}.ds-marks{color:var(--ink);font-size:16px;line-height:1.6;}.ds-strike{text-decoration:line-through 2px var(--mark);}.ds-insert{text-decoration:underline dashed 1.5px var(--mark);text-underline-offset:.25em;}.ds-insert:hover,.ds-strike:hover{background:color-mix(in oklch,var(--mark) 8%,transparent);}.ds-insert:focus-visible{outline:2px solid var(--mark);outline-offset:2px;}.ds-insert:active{background:color-mix(in oklch,var(--mark) 14%,transparent);}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Tailor's Bench",
+    "overview": "A resume is a garment cut to fit one job, and CV Copilot is the bench it is cut on. The brand surface is navy worsted cloth with a fine chalk stripe; the working surface is dot-and-cross pattern paper. Every proposed alteration is a chalk mark on that paper, a blue strike through what would go and a dashed chalk line under what would come in, and nothing is cut until the wearer accepts it. Tape-measure yellow is spent on one decisive action per view and on the fit itself.\n\nThe system was built to replace the category default: a split hero with a fake browser window, a gradient wash, three feature cards, invented testimonials and a logo strip. None of those return. Proof is the product itself: the marked-up page, the templates, the PDF.",
+    "keyCharacteristics": [
+      "Navy cloth bands for brand chrome (nav, auth, editor header, closing band, Pro plan card); pattern paper for working grounds.",
+      "Tape yellow marks one action per view; chalk-white or ghost for everything else.",
+      "Bodoni Moda for headlines only, Hanken Grotesk for all interface text, Kalam only for chalk annotations.",
+      "Clean-cut corners (6px), flat surfaces, borders instead of shadows.",
+      "Resume output is product, not chrome: it never inherits these tokens."
+    ],
+    "rules": [
+      {
+        "name": "The One Tape Rule",
+        "body": "Tape yellow belongs to one action per view. It may appear twice only when both buttons lead to the same place (the nav and hero both start sign-up); two different actions never share it, so the second becomes chalk or ghost.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Pin Rule",
+        "body": "Pin red means harm or a literal pin. It never decorates, never marks a sale, never highlights.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ring on Cloth Rule",
+        "body": "Focus rings use the mark blue on paper and chalk blue on cloth; `.bg-cloth` sets this automatically, so never hand-colour a ring.",
+        "section": "colors"
+      },
+      {
+        "name": "The Label Rule",
+        "body": "Bodoni never sets interface text, buttons or body copy. If it is not a headline, a price or a template name, it is Hanken.",
+        "section": "typography"
+      },
+      {
+        "name": "The Chalk Rule",
+        "body": "Kalam appears only as something a person would write on the cloth: an annotation, a replacement line, a numeral. Never a heading, never a button.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "**Do** keep resume templates and PDF output on their own pinned tokens inside `.resume-preview-container` (neutral palette, original 0.625rem radius ladder, browser font); check any change to `app/globals.css` by diffing rendered templates.",
+      "**Do** rebuild `public/css/main.css` after editing `app/globals.css`; the PDF route inlines it.",
+      "**Do** label demonstration content as a sample (\"Sample resume\", \"Example suggestions\").",
+      "**Do** show prices in US dollars and only features the code enforces.",
+      "**Do** honour `prefers-reduced-motion`: the hero strike is shown already drawn."
+    ],
+    "donts": [
+      "**Don't** bring back testimonials, logo strips, user counts or outcome claims; none exist.",
+      "**Don't** call the completeness score an ATS analysis, and don't advertise it while it is not computed.",
+      "**Don't** use gradients, gradient text, glass or backdrop blur as decoration.",
+      "**Don't** add eyebrow labels above headings, or a coloured bar down one side of a card.",
+      "**Don't** use raw Tailwind palette colours (`gray-500`, `violet-600`) in app chrome; use the tokens. Raw palette classes belong to resume templates only.",
+      "**Don't** make anything pill-shaped or soft-shadowed to look like a card."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "595c7e6e433f1f39c7487b465e4693de8186c1d0560c404fc25d302305972dfa"
+  }
+}

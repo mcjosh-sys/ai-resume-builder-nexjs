@@ -1,34 +1,35 @@
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
+/**
+ * Typographic wordmark, set like a tailoring house label.
+ * Inherits colour from its parent so it works on cloth and on paper.
+ */
 export const Logo: React.FC<{ className?: string; link?: string }> = ({
   className,
   link,
 }) => {
-  const MainLogo = () => (
-    <div className={cn("flex items-center gap-2", className)}>
-      <Image
-        alt="logo"
-        src="/images/logo.png"
-        height="40"
-        width="40"
-        className="h-8 w-8 sm:h-10 sm:w-10"
-      />
-      <p className="font-bold text-lg sm:text-xl">CVCopilot</p>
-    </div>
+  const mark = (
+    <span
+      className={cn(
+        "font-display text-xl font-extrabold leading-none tracking-[-0.01em] sm:text-2xl [font-variation-settings:'opsz'_48]",
+        className,
+      )}
+    >
+      CV Copilot
+    </span>
   );
 
+  if (!link) return mark;
+
   return (
-    <>
-      {link ? (
-        <Link href={link}>
-          <MainLogo />
-        </Link>
-      ) : (
-        <MainLogo />
-      )}
-    </>
+    <Link
+      href={link}
+      className="rounded-sm focus-visible:outline-offset-4"
+      aria-label="CV Copilot home"
+    >
+      {mark}
+    </Link>
   );
 };

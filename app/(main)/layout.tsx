@@ -11,9 +11,17 @@ export default function MainLayout({
 }) {
   const pathname = usePathname();
   const isEditorRoute = pathname.startsWith("/editor/");
+  // The editor lives at /editor?id=..., so the paper ground checks the
+  // bare prefix; the editor paints its own surfaces.
+  const isEditor = pathname.startsWith("/editor");
 
   return (
-    <div className="h-full w-full flex flex-col">
+    <div
+      className={cn(
+        "w-full flex flex-col",
+        isEditor ? "h-full" : "min-h-full bg-pattern-paper",
+      )}
+    >
       {!isEditorRoute && <Topbar />}
       <div
         className={cn(
