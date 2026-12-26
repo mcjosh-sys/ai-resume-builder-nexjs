@@ -1,6 +1,7 @@
 "use client";
 
 import { DownloadPdfButton } from "@/components/download-pdf-button";
+import { useAtsReport } from "@/features/ats/hooks/use-ats-report";
 import { TapeMeasure } from "@/components/tape-measure";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,13 @@ export function EditorShellHeader() {
   const {
     editorState,
     resumeState: { lastSaved, isSaving, hasUnsavedChanges },
-    resumeMetadata: { atsScore, title },
+    resumeMetadata: { title },
     stepper: { steps },
   } = useEditorContext();
 
-  const { selectedTemplate, colorHex } = editorState;
+  const { selectedTemplate, colorHex, setActiveMobileMode } = editorState;
+  // Live: the same score the server saves, recalculated as the resume changes.
+  const { score } = useAtsReport();
   const sidebar = useSidebar();
   const fromNow = useFromNow(lastSaved);
 
@@ -39,9 +42,6 @@ export function EditorShellHeader() {
     .join(" ")
     .trim();
   const resumeName = title?.trim() || fullName || "Untitled resume";
-  // The score is stored as 0 until calculateAtsScore is switched back on in
-  // resume.actions.ts, so only a positive value is a real measurement.
-  const hasScore = typeof atsScore === "number" && atsScore > 0;
 
   const status = (
     <SaveStatus
@@ -98,19 +98,23 @@ export function EditorShellHeader() {
             />
           </div>
         </div>
-        {hasScore && (
-          <div className="flex items-center gap-3 border-t border-cloth-line px-3 py-1.5">
-            <span className="shrink-0 text-xs text-chalk-muted">
-              Completeness
-            </span>
-            <TapeMeasure
-              value={atsScore}
-              label="Completeness"
-              size="sm"
-              className="flex-1 [&>span]:text-chalk"
-            />
-          </div>
-        )}
+        {/* Opens the copilot, which starts on the ATS check */}
+        <button
+          type="button"
+          onClick={() => setActiveMobileMode("copilot")}
+          aria-label={`ATS readiness ${score} of 100. Open the ATS check`}
+          className="flex w-full items-center gap-3 border-t border-cloth-line px-3 py-1.5 text-left"
+        >
+          <span aria-hidden="true" className="shrink-0 text-xs text-chalk-muted">
+            ATS readiness
+          </span>
+          <TapeMeasure
+            value={score}
+            label="ATS readiness"
+            size="sm"
+            className="flex-1 [&>span]:text-chalk"
+          />
+        </button>
       </header>
 
       {/* Desktop header (xm breakpoint and up) */}
@@ -128,17 +132,15 @@ export function EditorShellHeader() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            {hasScore && (
-              <div className="mr-2 hidden items-center gap-2.5 lg:flex">
-                <span className="text-xs text-chalk-muted">Completeness</span>
-                <TapeMeasure
-                  value={atsScore}
-                  label="Completeness"
-                  size="sm"
-                  className="w-36 [&>span]:text-chalk"
-                />
-              </div>
-            )}
+            <div className="mr-2 hidden items-center gap-2.5 lg:flex">
+              <span className="text-xs text-chalk-muted">ATS readiness</span>
+              <TapeMeasure
+                value={score}
+                label="ATS readiness"
+                size="sm"
+                className="w-36 [&>span]:text-chalk"
+              />
+            </div>
             <ThemeToggle className={CHALK_THEME_TOGGLE} />
             <UndoRedoButtons showLabels />
             <SaveButton variant="chalk" />

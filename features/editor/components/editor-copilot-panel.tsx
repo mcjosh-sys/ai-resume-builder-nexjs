@@ -17,6 +17,9 @@ import {
   AIResultModalData,
 } from "@/features/ai/components/ai-result-modal";
 import { AISuggestion } from "@/features/ai/prompts/suggestion.prompt";
+import { AtsPanel } from "@/features/ats/components/ats-panel";
+import { atsFindingsForAI, type AtsStepId } from "@/features/ats/engine/analyze";
+import { useAtsReport } from "@/features/ats/hooks/use-ats-report";
 import { useModal } from "@/hooks/use-modal";
 import { useResumeAI } from "@/hooks/use-resume-ai";
 import useSimpleDebounce from "@/hooks/use-simple-debounce";
@@ -24,7 +27,8 @@ import { cn } from "@/lib/utils";
 import { useAISuggestionStore } from "@/store/ai-suggestions.store";
 import { AI_LIMITS } from "@/lib/plans";
 import { ListChecks, Loader2, Lock, PenLine, Target } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { useEditorContext } from "../contexts/editor-context";
 import { applySuggestion } from "../helpers/ai-helpers";
@@ -32,6 +36,22 @@ import { SuggestionList } from "./suggestion-list";
 
 type EditorCopilotPanelProps = {
   mobile?: boolean;
+};
+
+type CopilotTab = "ats" | "rewrite" | "suggestions";
+
+const TABS: { id: CopilotTab; label: string }[] = [
+  { id: "ats", label: "ATS check" },
+  { id: "rewrite", label: "Rewrite" },
+  { id: "suggestions", label: "Suggestions" },
+];
+
+const STEP_FALLBACK_LABEL: Record<AtsStepId, string> = {
+  header: "Header",
+  summary: "Summary",
+  experience: "Experience",
+  education: "Education",
+  skills: "Skills",
 };
 
 const APPLY_ERROR =
@@ -57,9 +77,7 @@ const QUICK_ACTIONS = [
 export function EditorCopilotPanel({
   mobile = false,
 }: EditorCopilotPanelProps) {
-  const [activeTab, setActiveTab] = useState<"actions" | "suggestions">(
-    "actions",
-  );
+  const [activeTab, setActiveTab] = useState<CopilotTab>("ats");
   const [isTailorModalOpen, setIsTailorModalOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [upgradeFeature, setUpgradeFeature] = useState<string | undefined>();
@@ -69,9 +87,10 @@ export function EditorCopilotPanel({
 
   const {
     usage: { currentPlan, usageSummary, refresh: refreshUsage },
-    stepper: { steps },
-    editorState: { updateResumeMetadata },
+    stepper: { steps, setCurrent, toggleStepEnabled },
+    editorState: { updateResumeMetadata, setActiveMobileMode },
     resumeMetadata: { jobDescription: resumeJobDescription },
+    history: { undo },
     setSteps,
   } = useEditorContext();
   const isPro = currentPlan === "PRO" || currentPlan === "TEAM";
@@ -92,6 +111,9 @@ export function EditorCopilotPanel({
     delay: 500,
   });
 
+  // Scored against the text in the box, so the match updates as it's pasted.
+  const atsReport = useAtsReport(jobDescription);
+
   // Load plan & usage on mount
   // useEffect(() => {
   //   Promise.all([getAIUsageSummary(), getCurrentPlan()]).then(
@@ -102,11 +124,20 @@ export function EditorCopilotPanel({
   //   );
   // }, []);
 
+  // Save the job description once typing pauses, including when it's cleared,
+  // so the saved ATS score stops counting a posting the user removed.
+  const savedJobDescription = useRef(resumeJobDescription);
   useEffect(() => {
-    if (debouncedJobDescription) {
-      updateResumeMetadata({ jobDescription: debouncedJobDescription });
-    }
+    if (debouncedJobDescription === savedJobDescription.current) return;
+    savedJobDescription.current = debouncedJobDescription;
+    updateResumeMetadata({ jobDescription: debouncedJobDescription });
   }, [debouncedJobDescription, updateResumeMetadata]);
+
+  // The step navigator from the latest render, for use right after a flushSync.
+  const setCurrentRef = useRef(setCurrent);
+  useLayoutEffect(() => {
+    setCurrentRef.current = setCurrent;
+  });
 
   const aiModal = useModal<AIResultModalData>();
 
@@ -164,11 +195,56 @@ export function EditorCopilotPanel({
     }
   };
 
+  // Suggestions always get the ATS findings, so both buttons that ask for them
+  // produce the same, better-targeted edits.
   const handleAnalyzeAndOptimize = () => {
     if (!jobDescription.trim()) return;
     if (guardAction("SUGGESTIONS", "Suggestions")) return;
-    getSuggestions(jobDescription).then(() => {
+    setActiveTab("suggestions");
+    getSuggestions(jobDescription, atsFindingsForAI(atsReport)).then(() => {
       refreshUsage();
+    });
+  };
+
+  const stepLabel = (stepId: AtsStepId) =>
+    steps.find((s) => s.id === stepId)?.title ?? STEP_FALLBACK_LABEL[stepId];
+
+  const handleGoToStep = (stepId: AtsStepId) => {
+    const step = steps.find((s) => s.id === stepId);
+    if (!step) return;
+    // A section that's turned off can't be opened, so turn it on first and
+    // navigate once that change has rendered.
+    if (step.enabled === false) flushSync(() => toggleStepEnabled(stepId));
+    setCurrentRef.current(stepId);
+    if (mobile) setActiveMobileMode("edit");
+  };
+
+  const handleAddSkill = (term: string) => {
+    const skillsStep = steps.find((s) => s.id === "skills");
+    if (!skillsStep) return;
+    const existing = (skillsStep.data?.skills ?? []) as { name?: string }[];
+    const key = term.trim().toLowerCase();
+    if (existing.some((s) => s.name?.trim().toLowerCase() === key)) return;
+    setSteps((prev) =>
+      prev.map((s) =>
+        s.id === "skills"
+          ? {
+              ...s,
+              enabled: true,
+              data: {
+                ...s.data,
+                skills: [
+                  ...((s.data?.skills ?? []) as any[]),
+                  { name: term, level: "INTERMEDIATE" },
+                ],
+              },
+            }
+          : s,
+      ) as typeof prev,
+    );
+    toast.success(`Added ${term} to skills`, {
+      position: "top-right",
+      action: { label: "Undo", onClick: undo },
     });
   };
 
@@ -232,6 +308,78 @@ export function EditorCopilotPanel({
   const isAIRunning =
     aiModal.isOpen && aiModal.isLoading && aiStatus !== "idle";
 
+  const suggestionUsage = getUsageFor("SUGGESTIONS");
+
+  // One job description, shown on both the ATS check and Suggestions tabs.
+  const jobDescriptionCard = ({ withSuggest }: { withSuggest: boolean }) => (
+    <Card className="gap-0 py-0">
+      <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-sm font-semibold">
+            <h3>
+              <label htmlFor="copilot-job-description">Job description</label>
+            </h3>
+          </CardTitle>
+          {/* Suggestion runs this month */}
+          {withSuggest && suggestionUsage && !suggestionUsage.hardBlocked && (
+            <span
+              className={cn(
+                "text-xs font-medium tabular-nums",
+                suggestionUsage.used >= suggestionUsage.limit
+                  ? "text-destructive"
+                  : "text-muted-foreground",
+              )}
+            >
+              {suggestionUsage.used}/{suggestionUsage.limit} runs this month
+            </span>
+          )}
+          {!withSuggest && jobDescription.trim() && (
+            <button
+              type="button"
+              onClick={() => setJobDescription("")}
+              className="rounded-sm text-xs font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3 p-3">
+        <Textarea
+          id="copilot-job-description"
+          rows={4}
+          value={jobDescription}
+          onChange={(e) => setJobDescription(e.target.value)}
+          placeholder={
+            withSuggest
+              ? "Paste the job you're applying for. Suggestions are written against it."
+              : "Paste the job you're applying for to check your resume against its keywords."
+          }
+          className="max-h-48 resize-none text-sm"
+        />
+        {withSuggest && (
+          <Button
+            className="w-full"
+            onClick={handleAnalyzeAndOptimize}
+            disabled={isSuggesting || !jobDescription.trim()}
+          >
+            {isSuggesting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Suggesting edits…
+              </>
+            ) : (
+              <>
+                <ListChecks className="size-4" />
+                Suggest edits
+              </>
+            )}
+          </Button>
+        )}
+      </CardContent>
+    </Card>
+  );
+
   return (
     <>
       {/* ── Upgrade Prompt ── */}
@@ -288,47 +436,70 @@ export function EditorCopilotPanel({
           <div>
             <h2 className="text-base font-semibold leading-tight">Copilot</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Proposes edits. Nothing on the page changes until you accept.
+              Checks your resume and proposes edits. Nothing the AI writes is
+              applied until you accept it.
             </p>
           </div>
 
-          {/* Mobile tab switcher */}
-          {mobile && (
-            <div
-              role="group"
-              aria-label="Copilot view"
-              className="grid grid-cols-2 gap-0.5 rounded-md border bg-muted p-0.5"
-            >
-              {(["actions", "suggestions"] as const).map((tab) => {
-                const isActive = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setActiveTab(tab)}
-                    className={cn(
-                      "inline-flex items-center justify-center gap-1.5 rounded-sm px-3 py-2 text-sm transition-colors",
-                      isActive
-                        ? "bg-card font-bold text-foreground ring-1 ring-border"
-                        : "font-medium text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {tab === "actions" ? "Rewrite" : "Suggestions"}
-                    {tab === "suggestions" && suggestions.length > 0 && (
-                      <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-primary px-1 text-[10px] font-semibold tabular-nums text-primary-foreground">
-                        {suggestions.length}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {/* Tab switcher */}
+          <div
+            role="group"
+            aria-label="Copilot view"
+            className="grid grid-cols-3 gap-0.5 rounded-md border bg-muted p-0.5"
+          >
+            {TABS.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-sm px-1.5 py-2 text-sm transition-colors",
+                    isActive
+                      ? "bg-card font-bold text-foreground ring-1 ring-border"
+                      : "font-medium text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {tab.label}
+                  {tab.id === "suggestions" && suggestions.length > 0 && (
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-sm bg-primary px-1 text-[10px] font-semibold tabular-nums text-primary-foreground">
+                      {suggestions.length}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
+        {/* ATS check */}
+        {activeTab === "ats" && (
+          <AtsPanel
+            report={atsReport}
+            jobDescription={jobDescriptionCard({ withSuggest: false })}
+            stepLabel={stepLabel}
+            onGoToStep={handleGoToStep}
+            onAddSkill={handleAddSkill}
+            aiReview={{
+              onRun: handleAnalyzeAndOptimize,
+              busy: isSuggesting,
+              unavailableReason: jobDescription.trim()
+                ? undefined
+                : "Paste a job description above to get edits written for it.",
+              usage: suggestionUsage && !suggestionUsage.hardBlocked
+                ? { used: suggestionUsage.used, limit: suggestionUsage.limit }
+                : undefined,
+              blocked: suggestionUsage
+                ? suggestionUsage.hardBlocked || suggestionUsage.used >= suggestionUsage.limit
+                : false,
+            }}
+          />
+        )}
+
         {/* Rewrite and tailor */}
-        {(!mobile || activeTab === "actions") && (
+        {activeTab === "rewrite" && (
           <Card className="gap-0 py-0">
             <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
               <CardTitle className="text-sm font-semibold">
@@ -418,65 +589,9 @@ export function EditorCopilotPanel({
         )}
 
         {/* Job description + suggestions */}
-        {(!mobile || activeTab === "suggestions") && (
+        {activeTab === "suggestions" && (
           <>
-            <Card className="gap-0 py-0">
-              <CardHeader className="border-b px-4 py-3 [.border-b]:pb-3">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-sm font-semibold">
-                    <h3>
-                      <label htmlFor="copilot-job-description">
-                        Job description
-                      </label>
-                    </h3>
-                  </CardTitle>
-                  {/* Suggestion runs this month */}
-                  {(() => {
-                    const u = getUsageFor("SUGGESTIONS");
-                    if (!u || u.hardBlocked) return null;
-                    return (
-                      <span
-                        className={cn(
-                          "text-xs font-medium tabular-nums",
-                          u.used >= u.limit
-                            ? "text-destructive"
-                            : "text-muted-foreground",
-                        )}
-                      >
-                        {u.used}/{u.limit} runs this month
-                      </span>
-                    );
-                  })()}
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-3 p-3">
-                <Textarea
-                  id="copilot-job-description"
-                  rows={4}
-                  value={jobDescription}
-                  onChange={(e) => setJobDescription(e.target.value)}
-                  placeholder="Paste the job you're applying for. Suggestions are written against it."
-                  className="max-h-48 resize-none text-sm"
-                />
-                <Button
-                  className="w-full"
-                  onClick={handleAnalyzeAndOptimize}
-                  disabled={isSuggesting || !jobDescription.trim()}
-                >
-                  {isSuggesting ? (
-                    <>
-                      <Loader2 className="size-4 animate-spin" />
-                      Suggesting edits…
-                    </>
-                  ) : (
-                    <>
-                      <ListChecks className="size-4" />
-                      Suggest edits
-                    </>
-                  )}
-                </Button>
-              </CardContent>
-            </Card>
+            {jobDescriptionCard({ withSuggest: true })}
 
             {/* Suggestions sit on the panel ground as flat cards, not nested in one */}
             <section aria-labelledby="copilot-suggestions-heading">

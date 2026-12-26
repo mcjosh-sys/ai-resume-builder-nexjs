@@ -112,6 +112,17 @@ function _SkillsForm({ data, onChange }: FormCompProps<"skills">) {
     return () => subscription.unsubscribe();
   }, [form, data, onChange]);
 
+  // Pick up skills added from outside the form, such as a missing job keyword
+  // added from the ATS check while this step is open. Edits made here already
+  // match `data` by the time this runs, so they never trigger a reset.
+  useEffect(() => {
+    const current = form.getValues("skills")?.filter((s) => s !== undefined) ?? [];
+    const next = data.skills ?? [];
+    if (!isEqual(current, next)) {
+      form.reset({ skills: structuredClone(next) as any });
+    }
+  }, [data, form]);
+
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
     name: "skills",
