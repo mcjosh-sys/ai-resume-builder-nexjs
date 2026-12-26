@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useFromNow } from "@/hooks/use-from-now";
 import { useNavigate } from "@/hooks/use-navigate";
-import { cn, downalodObject } from "@/lib/utils";
+import { cn, downloadObject } from "@/lib/utils";
 import {
   Copy,
   FileDown,
@@ -518,7 +518,7 @@ function DownloadPdfMenuItem({
         }
       }
 
-      downalodObject(filename, blob);
+      downloadObject(filename, blob);
 
       toast.success("PDF downloaded");
     } catch (error) {

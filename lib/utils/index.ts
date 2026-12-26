@@ -78,7 +78,7 @@ export function isUrl(value: any) {
   }
 }
 
-export function downalodObject(filename: string, blob: Blob) {
+export function downloadObject(filename: string, blob: Blob) {
   if (typeof window === "undefined") return;
   const url = window.URL.createObjectURL(blob);
   const a = document.createElement("a");

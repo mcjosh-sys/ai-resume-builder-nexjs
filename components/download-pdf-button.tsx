@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { filenameFromDisposition } from "@/lib/filename";
-import { cn, downalodObject } from "@/lib/utils";
+import { cn, downloadObject } from "@/lib/utils";
 import { Download, Loader2 } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import { toast } from "sonner";
@@ -74,7 +74,7 @@ export function DownloadPdfButton({
       const filename =
         filenameFromDisposition(response.headers.get("Content-Disposition")) ??
         "resume.pdf";
-      downalodObject(filename, blob);
+      downloadObject(filename, blob);
 
       toast.success("PDF downloaded");
       onSuccess?.();
