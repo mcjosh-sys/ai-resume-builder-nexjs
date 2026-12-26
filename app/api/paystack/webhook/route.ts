@@ -2,8 +2,11 @@ import { env } from "@/env";
 import { prisma } from "@/lib/db";
 import { Plan } from "@/lib/generated/prisma";
 import {
-  upsertSubscription
-} from "@/lib/paystack-subscription";
+  metadataUserId,
+  paidPlanFor,
+  planCodeOf,
+} from "@/lib/paystack-plans";
+import { applyPayment } from "@/lib/paystack-subscription";
 import { createHmac, timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -24,23 +27,18 @@ function verifyPaystackSignature(rawBody: string, signature: string): boolean {
 
 
 async function handleChargeSuccess(data: any) {
-  const userId: string | undefined = data.metadata?.userId;
-  if (!userId) return;
+  // Renewal charges don't carry our checkout metadata, so they stop here for now.
+  const userId = metadataUserId(data.metadata);
+  const customerCode: string | undefined = data.customer?.customer_code;
+  if (!userId || !customerCode) return;
 
-  const customerCode: string = data.customer?.customer_code;
-  const subscriptionCode: string | undefined =
-    data.subscription_code ?? data.subscription?.subscription_code;
-  const planCode: string | undefined =
-    data.plan?.plan_code ?? data.plan_object?.plan_code;
-  const nextPaymentDate: string | undefined =
-    data.subscription?.next_payment_date ?? data.next_payment_date;
-
-  await upsertSubscription({
+  await applyPayment({
     userId,
     customerCode,
-    subscriptionCode,
-    planCode,
-    nextPaymentDate,
+    planCode: planCodeOf(data),
+    paidAt: data.paid_at ?? data.paidAt,
+    subscriptionCode:
+      data.subscription_code ?? data.subscription?.subscription_code,
   });
 }
 
@@ -50,6 +48,15 @@ async function handleSubscriptionCreate(data: any) {
   const nextPaymentDate: string | undefined = data.next_payment_date;
 
   if (!subscriptionCode || !nextPaymentDate || !customerCode) return;
+  // The Paystack account may have other plans; only ours belong on this row.
+  const planCode = planCodeOf(data);
+  if (!paidPlanFor(planCode)) {
+    console.warn("[Paystack webhook] Skipping subscription.create for another plan:", {
+      subscriptionCode,
+      planCode,
+    });
+    return;
+  }
 
   await prisma.subscription.updateMany({
     where: { paystackCustomerCode: customerCode },
@@ -57,6 +64,21 @@ async function handleSubscriptionCreate(data: any) {
       currentPeriodEnd: new Date(nextPaymentDate),
       paystackSubscriptionCode: subscriptionCode,
     },
+  });
+}
+
+/**
+ * Fires as soon as a subscription is cancelled (from our billing page or from
+ * Paystack's manage link). Access continues until subscription.disable fires at
+ * the end of the paid period.
+ */
+async function handleSubscriptionNotRenew(data: any) {
+  const subscriptionCode: string | undefined = data.subscription_code;
+  if (!subscriptionCode) return;
+
+  await prisma.subscription.updateMany({
+    where: { paystackSubscriptionCode: subscriptionCode },
+    data: { cancelAtPeriodEnd: true },
   });
 }
 
@@ -106,6 +128,9 @@ export async function POST(req: NextRequest) {
         break;
       case "subscription.create":
         await handleSubscriptionCreate(event.data);
+        break;
+      case "subscription.not_renew":
+        await handleSubscriptionNotRenew(event.data);
         break;
       case "subscription.disable":
         await handleSubscriptionDisable(event.data);
