@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PHOTO_MAX_BYTES, PHOTO_MAX_LABEL } from "./photo";
 
 export const optionalString = z.string().trim().optional().or(z.literal(""));
 
@@ -11,8 +12,8 @@ export const headerSchema = z.object({
       "Must be an image file",
     )
     .refine(
-      (file) => !file || file.size <= 1024 * 1024 * 4,
-      "File must be less than 4MB",
+      (file) => !file || file.size <= PHOTO_MAX_BYTES,
+      `The photo must be ${PHOTO_MAX_LABEL} or smaller`,
     ),
   jobTitle: z.array(z.string()).optional(),
   firstName: optionalString,
