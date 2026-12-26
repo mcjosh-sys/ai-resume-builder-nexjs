@@ -61,8 +61,11 @@ export type PaystackSubscription = {
 };
 
 /**
- * Creates a Paystack transaction and returns the authorization URL to redirect
- * the user to for payment.
+ * Creates a Paystack transaction for a subscription plan and returns the
+ * authorization URL to redirect the user to for payment.
+ *
+ * No amount is sent; Paystack charges the plan's own amount. The old dummy
+ * amount let a request with an empty plan go through as a ₦100 one-off charge.
  *
  * @param callbackUrl - Where Paystack redirects after payment (our /api/paystack/callback).
  *                      Acts as a fallback if the webhook is never delivered.
@@ -73,12 +76,12 @@ export async function initializeTransaction(
   metadata: Record<string, unknown> = {},
   callbackUrl?: string,
 ): Promise<PaystackTransactionInit> {
+  if (!planCode) throw new Error("initializeTransaction needs a plan code");
   return paystackFetch<PaystackTransactionInit>("/transaction/initialize", {
     method: "POST",
     body: JSON.stringify({
       email,
       plan: planCode,
-      amount: 10000, //Just a dummy
       metadata,
       ...(callbackUrl && { callback_url: callbackUrl }),
     }),

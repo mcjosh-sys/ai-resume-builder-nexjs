@@ -1,5 +1,6 @@
 import { env } from "@/env";
 import { initializeTransaction } from "@/lib/paystack";
+import { isBillingInterval, proPlanCode } from "@/lib/paystack-plans";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -15,17 +16,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const body = await req.json();
-    const { planCode, interval } = body as {
-      planCode?: string;
-      interval?: "monthly" | "annual";
-    };
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+    }
 
-    const resolvedPlanCode =
-      planCode ??
-      (interval === "annual"
-        ? env.PAYSTACK_PRO_ANNUAL_PLAN_CODE
-        : env.PAYSTACK_PRO_MONTHLY_PLAN_CODE);
+    // Only the interval comes from the browser. The plan code is always ours.
+    const interval =
+      body && typeof body === "object" && "interval" in body
+        ? body.interval
+        : undefined;
+    if (!isBillingInterval(interval)) {
+      return NextResponse.json(
+        { error: "interval must be \"monthly\" or \"annual\"" },
+        { status: 400 },
+      );
+    }
 
     const email =
       user.emailAddresses[0]?.emailAddress ?? `${userId}@cvcopilot.app`;
@@ -37,7 +45,7 @@ export async function POST(req: NextRequest) {
 
     const transaction = await initializeTransaction(
       email,
-      resolvedPlanCode,
+      proPlanCode(interval),
       { userId },          // echoed back in webhook & callback metadata
       callbackUrl,
     );
