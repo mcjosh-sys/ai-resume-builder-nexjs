@@ -72,7 +72,7 @@ function CustomSectionFormFields({ step, onChange }: CustomSectionFormProps) {
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input {...field} autoFocus placeholder="e.g. Volunteer work" />
+                <Input {...field} placeholder="e.g. Volunteer work" />
               </FormControl>
               <FormMessage />
             </FormItem>
