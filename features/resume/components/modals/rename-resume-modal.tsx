@@ -27,7 +27,7 @@ import { renameResume } from "../../actions/resume.actions";
 import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
-  title: z.string().min(1, { message: "Title is required." }),
+  title: z.string().trim().min(1, { message: "Title is required." }).max(120),
 });
 
 const FormDiv: React.FC<PropsWithChildren> = ({ children }) => (
