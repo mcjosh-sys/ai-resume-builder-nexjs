@@ -82,7 +82,7 @@ export const useAutoSaveResume = ({
   const currentResumeIdRef = useRef(resumeId);
   const inFlightRef = useRef<Promise<boolean> | null>(null);
   // For the Retry button on the failure toast, which runSave can't name itself.
-  const runSaveRef = useRef<((changeIdToSave: string | null) => Promise<boolean>) | null>(null);
+  const runSaveRef = useRef<typeof runSave | null>(null);
 
   const onPhotoSavedRef = useRef(onPhotoSaved);
   useEffect(() => {
@@ -121,9 +121,14 @@ export const useAutoSaveResume = ({
   }, [debouncedChangeId, state.lastSavedChangeId, isLoading]);
 
   // Saves the steps as they are now, recorded as `changeIdToSave`. Resolves
-  // to whether it worked. Stable: it reads everything through refs.
+  // to whether it worked. On failure it shows a toast with Retry, unless the
+  // caller reports the failure itself (`notify: false`). Stable: it reads
+  // everything through refs.
   const runSave = useCallback(
-    (changeIdToSave: string | null): Promise<boolean> => {
+    (
+      changeIdToSave: string | null,
+      { notify = true }: { notify?: boolean } = {},
+    ): Promise<boolean> => {
       const run = async () => {
         try {
           updateState({ error: null, isSaving: true });
@@ -169,13 +174,19 @@ export const useAutoSaveResume = ({
                   : new AppError("Could not save resume", { status: 500 }),
             });
 
-          toast.error("Could not save changes", {
-            action: {
-              label: "Retry",
-              onClick: () => void runSaveRef.current?.(changeIdRef.current),
-            },
-            position: "bottom-right",
-          });
+          if (notify) {
+            toast.error("Could not save changes", {
+              action: {
+                label: "Retry",
+                // Does nothing while another save runs; that one reports
+                // its own result.
+                onClick: () => {
+                  if (!inFlightRef.current) void runSaveRef.current?.(changeIdRef.current);
+                },
+              },
+              position: "bottom-right",
+            });
+          }
           return false;
         } finally {
           if (isMountedRef.current) {
@@ -218,14 +229,16 @@ export const useAutoSaveResume = ({
   /**
    * Saves every change made so far, without waiting for the debounce, and
    * resolves to the resume's id. Waits for a save that's already running.
-   * Rejects if the save fails. For anything that reads the saved resume
-   * straight away, such as the PDF download.
+   * Rejects if the save fails, without a toast: the caller says what failed.
+   * For anything that reads the saved resume straight away, such as the PDF
+   * download.
    */
   const flush = useCallback(async (): Promise<string | null> => {
     while (inFlightRef.current) await inFlightRef.current;
     const latest = changeIdRef.current;
     if (latest !== null && latest !== lastSavedChangeIdRef.current) {
-      if (!(await runSave(latest))) throw new AppError("Could not save resume", { status: 500 });
+      if (!(await runSave(latest, { notify: false })))
+        throw new AppError("Could not save resume", { status: 500 });
     }
     return currentResumeIdRef.current ?? null;
   }, [runSave]);
