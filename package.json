@@ -7,6 +7,7 @@
     "build": "bunx prisma generate && bunx prisma migrate deploy && bun run build:css && next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "bun test --isolate",
     "shadcn:add": "bunx shadcn@latest add",
     "build:css": "bunx --bun tailwindcss -i ./app/globals.css -o ./public/css/main.css --minify"
   },
@@ -69,6 +70,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.2.2",
     "@tailwindcss/postcss": "^4",
+    "@types/bun": "^1.5.0",
     "@types/lodash": "^4.17.24",
     "@types/node": "^20",
     "@types/react": "^19",

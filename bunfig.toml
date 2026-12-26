@@ -1,0 +1,4 @@
+[test]
+# Fake settings and network/database guards for every test file.
+preload = ["./tests/setup.ts"]
+root = "tests"
