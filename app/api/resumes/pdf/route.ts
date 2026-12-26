@@ -5,11 +5,17 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-export async function POST(req: Request) {
-  const { html, noMargins } = await req.json();
+// A resume page with its stylesheet inlined is a few hundred kilobytes.
+const MAX_HTML_LENGTH = 5_000_000;
 
+export async function POST(req: Request) {
   try {
-    return new NextResponse(await generatePdf(html, noMargins), {
+    const { html, noMargins } = await req.json();
+    if (typeof html !== "string" || !html || html.length > MAX_HTML_LENGTH) {
+      return NextResponse.json({ error: "Invalid resume HTML" }, { status: 400 });
+    }
+
+    return new NextResponse(await generatePdf(html, !!noMargins), {
       headers: {
         "Content-Type": "application/pdf",
       },

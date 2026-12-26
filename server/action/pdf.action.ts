@@ -1,7 +1,47 @@
-"use server";
+import "server-only";
 
+import { env } from "@/env";
 import { Page } from "puppeteer-core";
 import { getBrowser } from "./browser.action";
+
+// Server-only, not a server action: route handlers call it after their own
+// checks. The HTML it renders can come from the browser (the editor sends its
+// live preview), so the page may load nothing but photos and inline data.
+
+const PHOTO_HOSTS = ["utfs.io", "i.pravatar.cc"];
+
+/** Whether the PDF page may load this URL. Everything else is blocked. */
+export function isAllowedPdfResource(url: string, appUrl: string = env.NEXT_PUBLIC_APP_URL): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (["data:", "blob:", "about:"].includes(parsed.protocol)) return true;
+  try {
+    if (parsed.origin === new URL(appUrl).origin) return true;
+  } catch {
+    // No usable app URL: only the photo hosts below.
+  }
+  if (parsed.protocol !== "https:") return false;
+  return parsed.hostname.endsWith(".ufs.sh") || PHOTO_HOSTS.includes(parsed.hostname);
+}
+
+/** Locks a page down before untrusted HTML is set on it. */
+export async function preparePdfPage(page: Page): Promise<void> {
+  // The markup is static; scripts could only do harm.
+  await page.setJavaScriptEnabled(false);
+  await page.setRequestInterception(true);
+  page.on("request", (request) => {
+    if (request.isInterceptResolutionHandled()) return;
+    if (isAllowedPdfResource(request.url())) {
+      request.continue();
+    } else {
+      request.abort("blockedbyclient");
+    }
+  });
+}
 
 export async function generatePdf(html: string, noMargins: boolean) {
   console.log("Generating PDF...");
@@ -12,6 +52,7 @@ export async function generatePdf(html: string, noMargins: boolean) {
     const t = Date.now();
 
     page = await browser.newPage();
+    await preparePdfPage(page);
 
     await page.emulateMediaType("print");
 
