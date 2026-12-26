@@ -6,6 +6,7 @@ import { parseResumeToTemplateResume } from "@/features/editor/helpers/resume-he
 import { getTemplateById } from "@/features/editor/resource/templates";
 import { getResume } from "@/features/resume/actions/resume.actions";
 import { runWithDom } from "@/lib/dom";
+import { attachmentDisposition, resumePdfFilename } from "@/lib/filename";
 import { renderReactToHtml } from "@/lib/pdf";
 import { handleRouteError } from "@/lib/utils";
 import { generatePdf } from "@/server/action/pdf.action";
@@ -54,10 +55,7 @@ export async function GET(
 
     const headers = new Headers();
     headers.set("Content-Type", "application/pdf");
-    headers.set(
-      "Content-Disposition",
-      `attachment; filename="${resume.firstName} ${resume.lastName} - ${resume.jobTitle?.join?.("_") || "Resume"}.pdf"`,
-    );
+    headers.set("Content-Disposition", attachmentDisposition(resumePdfFilename(resume)));
     return new NextResponse(blob, { headers });
   } catch (error) {
     return handleRouteError(error);
