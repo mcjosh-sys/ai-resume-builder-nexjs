@@ -422,9 +422,12 @@ export async function cloneResume(id: string): Promise<ResumeCreationResult> {
 
 export async function renameResume(id: string, title: string) {
   const userId = await getUserId();
+  // Same rules as createResume.
+  const cleanTitle = typeof title === "string" ? title.trim().slice(0, 120) : "";
+  if (!cleanTitle) throw new AppError("A title is required", { status: 400 });
   return prisma.resume.update({
     where: { id, userId },
-    data: { title },
+    data: { title: cleanTitle },
   });
 }
 
