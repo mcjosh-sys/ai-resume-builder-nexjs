@@ -69,6 +69,23 @@ export const useResume = ({
 
   const isMountedRef = useRef(true);
 
+  // Show the stored photo once a save has uploaded (or removed) it, so the
+  // preview and the PDF use its real URL rather than the previous one. Not an
+  // undoable edit, and not a change that needs saving.
+  const syncSavedPhoto = useCallback(
+    (photoUrl: string | null) => {
+      replaceHistory((current) => ({
+        ...current,
+        steps: current.steps.map((step) =>
+          step.id === "header"
+            ? ({ ...step, data: { ...step.data, photoUrl: photoUrl ?? "" } } as Step)
+            : step,
+        ),
+      }));
+    },
+    [replaceHistory],
+  );
+
   const {
     currentResumeId: savedResumeId,
     hasUnsavedChanges,
@@ -86,6 +103,7 @@ export const useResume = ({
     atsScore: metadata.atsScore,
     lastSaved: meta.updatedAt,
     isLoading: meta.isLoading,
+    onPhotoSaved: syncSavedPhoto,
   });
 
   useEffect(() => {
@@ -326,13 +344,15 @@ export const useResume = ({
   // historyUndo / historyRedo are stable (empty useCallback deps in useHistory)
 
   const undo = useCallback(() => {
-    historyUndo();
-    setMeta((prev) => ({ ...prev, changeId: createId() }));
+    if (historyUndo()) {
+      setMeta((prev) => ({ ...prev, changeId: createId() }));
+    }
   }, [historyUndo]);
 
   const redo = useCallback(() => {
-    historyRedo();
-    setMeta((prev) => ({ ...prev, changeId: createId() }));
+    if (historyRedo()) {
+      setMeta((prev) => ({ ...prev, changeId: createId() }));
+    }
   }, [historyRedo]);
 
   return {
