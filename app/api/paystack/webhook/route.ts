@@ -49,7 +49,14 @@ async function handleSubscriptionCreate(data: any) {
 
   if (!subscriptionCode || !nextPaymentDate || !customerCode) return;
   // The Paystack account may have other plans; only ours belong on this row.
-  if (!paidPlanFor(planCodeOf(data))) return;
+  const planCode = planCodeOf(data);
+  if (!paidPlanFor(planCode)) {
+    console.warn("[Paystack webhook] Skipping subscription.create for another plan:", {
+      subscriptionCode,
+      planCode,
+    });
+    return;
+  }
 
   await prisma.subscription.updateMany({
     where: { paystackCustomerCode: customerCode },
