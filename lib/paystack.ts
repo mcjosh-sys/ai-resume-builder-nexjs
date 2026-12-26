@@ -36,19 +36,19 @@ export type PaystackTransaction = {
   reference: string;
   status: "success" | "failed" | "abandoned";
   amount: number;
+  paid_at: string | null;
+  metadata: unknown;
   customer: {
     id: number;
     customer_code: string;
     email: string;
   };
-  plan?: {
-    plan_code: string;
-    name: string;
-  };
-  subscription?: {
-    subscription_code: string;
-    email_token: string;
-    next_payment_date: string;
+  /** The plan code, or null for a one-off charge. Details are in plan_object. */
+  plan: string | null;
+  plan_object?: {
+    plan_code?: string;
+    name?: string;
+    interval?: string;
   };
 };
 
