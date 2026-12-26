@@ -23,6 +23,11 @@ interface UseAutoSaveResumeProps {
    * fetched on initial load). This prevents a spurious save on first render.
    */
   isLoading?: boolean;
+  /**
+   * Called after a save that uploaded or removed the photo, with the URL the
+   * server now stores (null when removed).
+   */
+  onPhotoSaved?: (photoUrl: string | null) => void;
 }
 
 export const useAutoSaveResume = ({
@@ -35,6 +40,7 @@ export const useAutoSaveResume = ({
   jobDescription,
   atsScore,
   isLoading = false,
+  onPhotoSaved,
 }: UseAutoSaveResumeProps) => {
   const debouncedChangeId = useSimpleDebounce(changeId, { delay: 1000 });
 
@@ -62,6 +68,17 @@ export const useAutoSaveResume = ({
 
   const resumePayloadRef = useRef({ template, colorHex, jobDescription, atsScore });
   resumePayloadRef.current = { template, colorHex, jobDescription, atsScore };
+
+  const onPhotoSavedRef = useRef(onPhotoSaved);
+  useEffect(() => {
+    onPhotoSavedRef.current = onPhotoSaved;
+  }, [onPhotoSaved]);
+
+  // The photo the server already has: the File last uploaded, or null after a
+  // removal. The header step keeps the picked File after it's uploaded, and
+  // the header form sends it again with every edit, so without this every
+  // save would upload the same photo again.
+  const savedPhotoRef = useRef<File | null | undefined>(undefined);
 
   const updateState = useStateUpdater(setState);
 
@@ -107,7 +124,18 @@ export const useAutoSaveResume = ({
         metadata: { template, colorHex, jobDescription, atsScore },
       });
 
+      // Only send a photo change the server doesn't have yet.
+      if (resumeData.photo !== undefined && resumeData.photo === savedPhotoRef.current) {
+        resumeData.photo = undefined;
+      }
+      const sentPhoto = resumeData.photo;
+
       const updatedResume = await saveResume(resumeData);
+
+      if (sentPhoto !== undefined) {
+        savedPhotoRef.current = sentPhoto;
+        if (isMountedRef.current) onPhotoSavedRef.current?.(updatedResume.photoUrl ?? null);
+      }
 
       if (isMountedRef.current)
         updateState({
