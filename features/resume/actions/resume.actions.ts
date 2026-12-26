@@ -11,7 +11,8 @@ import {
   checkResumeLimit,
   getUserPlan,
 } from "@/lib/subscription";
-import { deleteImage, getUserId, uploadImage } from "@/server/action";
+import { getUserId } from "@/server/action";
+import { deletePhoto, uploadPhoto } from "@/server/images";
 import { analyzeResume } from "@/features/ats/engine/analyze";
 import { parseResumeToTemplateResume } from "@/features/editor/helpers/resume-helpers";
 
@@ -96,9 +97,41 @@ function scoreResume(data: Partial<RawResume>): number {
   }
 }
 
-export async function createResume(
+/**
+ * The resume columns a client may set. Everything else (owner, photo URL,
+ * score, deletion flag, timestamps) is decided here on the server.
+ */
+const CLIENT_FIELDS = [
+  "title",
+  "firstName",
+  "lastName",
+  "jobTitle",
+  "summary",
+  "city",
+  "country",
+  "phone",
+  "email",
+  "jobDescription",
+  "template",
+  "colorHex",
+  "borderStyle",
+] as const satisfies readonly (keyof RawResume)[];
+
+type ClientFields = Pick<RawResume, (typeof CLIENT_FIELDS)[number]>;
+
+function pickClientFields(data: RawResume): ClientFields {
+  const picked: ClientFields = {};
+  for (const key of CLIENT_FIELDS) {
+    if (data[key] !== undefined) (picked as Record<string, unknown>)[key] = data[key];
+  }
+  return picked;
+}
+
+/** Stores a new resume. Only saveResume calls this, after its checks. */
+async function insertResume(
   userId: string,
-  data: Omit<RawResume, "id" | "photoUrl">,
+  data: RawResume,
+  photoUrl: string | null | undefined,
 ) {
   const {
     workExperiences,
@@ -111,16 +144,13 @@ export async function createResume(
     certifications,
     awards,
     languages,
-    phone: _,
-    ...rest
   } = data;
-
-  const atsScore = scoreResume(data);
 
   return await prisma.resume.create({
     data: {
-      ...rest,
-      atsScore,
+      ...pickClientFields(data),
+      photoUrl,
+      atsScore: scoreResume({ ...data, photoUrl }),
       userId,
       workExperiences: {
         create: workExperiences,
@@ -156,10 +186,16 @@ export async function createResume(
   });
 }
 
-export async function updateResume(
+/**
+ * Overwrites a resume the user owns. Only saveResume calls this, after its
+ * checks. `photoUrl` undefined leaves the stored photo as it is.
+ */
+async function overwriteResume(
   userId: string,
   id: string,
   data: RawResume,
+  photoUrl: string | null | undefined,
+  currentPhotoUrl: string | null | undefined,
 ) {
   const {
     workExperiences,
@@ -172,18 +208,17 @@ export async function updateResume(
     certifications,
     awards,
     languages,
-    photo: _,
-    ...rest
   } = data;
-
-  const atsScore = scoreResume(data);
 
   return await prisma.resume.update({
     where: { id, userId },
     data: {
-      ...rest,
-      atsScore,
-      userId,
+      ...pickClientFields(data),
+      photoUrl,
+      atsScore: scoreResume({
+        ...data,
+        photoUrl: photoUrl === undefined ? currentPhotoUrl : photoUrl,
+      }),
       links: {
         deleteMany: {},
         create: links?.filter((link) => link.name && link.url) as any,
@@ -226,6 +261,61 @@ export async function updateResume(
       },
     },
   });
+}
+
+/**
+ * Deletes a replaced photo unless another resume still shows it (a duplicate
+ * shares its source's photo).
+ */
+async function releasePhoto(url: string | null | undefined) {
+  if (!url) return;
+  const stillUsed = await prisma.resume.count({ where: { photoUrl: url } });
+  if (stillUsed > 0) return;
+  try {
+    await deletePhoto(url);
+  } catch (error) {
+    // The resume is already saved; a leftover file is not worth failing over.
+    console.error("[resume] Could not delete a replaced photo", error);
+  }
+}
+
+/** A plan limit stops the action; the message is safe to show the user. */
+export type ResumeCreationResult =
+  | { ok: true; id: string }
+  | { ok: false; error: string };
+
+async function resumeLimitError(userId: string): Promise<string | null> {
+  try {
+    await checkResumeLimit(userId);
+    return null;
+  } catch (error) {
+    if (error instanceof UpgradeRequiredError) return error.message;
+    throw error;
+  }
+}
+
+/** Starts a blank resume from the dashboard. */
+export async function createResume(input: {
+  title: string;
+  description?: string;
+}): Promise<ResumeCreationResult> {
+  const userId = await getUserId();
+
+  const title = typeof input?.title === "string" ? input.title.trim().slice(0, 120) : "";
+  if (!title) throw new AppError("A title is required", { status: 400 });
+  const description =
+    typeof input?.description === "string"
+      ? input.description.trim().slice(0, 500) || undefined
+      : undefined;
+
+  const limitError = await resumeLimitError(userId);
+  if (limitError) return { ok: false, error: limitError };
+
+  const resume = await prisma.resume.create({
+    data: { userId, title, description, atsScore: scoreResume({ title }) },
+    select: { id: true },
+  });
+  return { ok: true, id: resume.id };
 }
 
 export async function getUserResumes(limit?: number) {
@@ -257,7 +347,7 @@ export async function deleteResume(id: string) {
   });
 }
 
-export async function cloneResume(id: string) {
+export async function cloneResume(id: string): Promise<ResumeCreationResult> {
   const userId = await getUserId();
 
   const source = await prisma.resume.findUnique({
@@ -278,18 +368,24 @@ export async function cloneResume(id: string) {
 
   if (!source) throw new AppError("Resume not found", { status: 404 });
 
+  const limitError = await resumeLimitError(userId);
+  if (limitError) return { ok: false, error: limitError };
+
   const strip = <T extends { id: string; resumeId: string }>(
     items: T[],
   ): Omit<T, "id" | "resumeId">[] =>
     items.map(({ id: _id, resumeId: _rid, ...rest }) => rest as Omit<T, "id" | "resumeId">);
 
-  return prisma.resume.create({
+  const clone = await prisma.resume.create({
+    select: { id: true },
     data: {
       userId,
       title: `Copy of ${source.title ?? "Untitled Resume"}`,
       description: source.description,
       template: source.template,
       colorHex: source.colorHex,
+      borderStyle: source.borderStyle,
+      atsScore: source.atsScore,
       photoUrl: source.photoUrl,
       firstName: source.firstName,
       lastName: source.lastName,
@@ -297,6 +393,7 @@ export async function cloneResume(id: string) {
       summary: source.summary,
       city: source.city,
       country: source.country,
+      phone: source.phone,
       email: source.email,
       jobDescription: source.jobDescription,
       workExperiences: { create: strip(source.workExperiences) },
@@ -311,6 +408,7 @@ export async function cloneResume(id: string) {
       languages: { create: strip(source.languages) },
     },
   });
+  return { ok: true, id: clone.id };
 }
 
 export async function renameResume(id: string, title: string) {
@@ -361,25 +459,24 @@ export async function saveResume(data: RawResume) {
   }
 
   // ── Photo handling ──────────────────────────────────────────────────────────
-  let newPhotoUrl: string | null | undefined = rest.photoUrl;
-  const fileKey = existing?.photoUrl?.split("/").pop();
+  // The photo URL is only ever set here, from an upload. A URL sent by the
+  // client is ignored: it could point at someone else's file, which would then
+  // be deleted when this resume's photo is replaced.
+  let photoUrl: string | null | undefined; // undefined: leave it as it is
   if (photo instanceof File) {
-    if (fileKey) {
-      await deleteImage(fileKey);
-    }
-    newPhotoUrl = await uploadImage(photo, userId);
+    photoUrl = await uploadPhoto(photo);
   } else if (photo === null) {
-    if (fileKey) {
-      await deleteImage(fileKey);
-    }
-    newPhotoUrl = null;
+    photoUrl = null;
   }
 
-  rest.photoUrl = newPhotoUrl;
+  const saved = id
+    ? await overwriteResume(userId, id, rest, photoUrl, existing?.photoUrl)
+    : await insertResume(userId, rest, photoUrl ?? null);
 
-  if (id) {
-    return await updateResume(userId, id, rest);
+  // Delete the old photo only once the resume no longer points at it.
+  if (photoUrl !== undefined && existing?.photoUrl && existing.photoUrl !== photoUrl) {
+    await releasePhoto(existing.photoUrl);
   }
 
-  return await createResume(userId, rest);
+  return saved;
 }

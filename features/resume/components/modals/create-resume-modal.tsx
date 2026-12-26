@@ -22,10 +22,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Modal } from "@/hooks/use-modal";
 import { useNavigate } from "@/hooks/use-navigate";
-import { useUser } from "@clerk/nextjs";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PropsWithChildren, useEffect } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import z from "zod";
 import { createResume } from "../../actions/resume.actions";
 
@@ -50,7 +50,6 @@ const FormSpan: React.FC<{ label: string; hint?: string }> = ({
 
 export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
   const navigate = useNavigate();
-  const { user } = useUser();
 
   const form = useForm<z.infer<typeof formSchema>>({
     mode: "onChange",
@@ -77,10 +76,18 @@ export const CreateResumeModal = ({ modal }: { modal: Modal }) => {
   };
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
-    if (user) {
-      const resume = await createResume(user.id, data);
-      navigate(`/editor?id=${resume.id}`);
+    try {
+      const result = await createResume(data);
+      if (!result.ok) {
+        toast.error(result.error, {
+          action: { label: "See plans", onClick: () => navigate("/billing") },
+        });
+        return;
+      }
+      navigate(`/editor?id=${result.id}`);
       handleOpenChange(false);
+    } catch {
+      toast.error("Couldn't create the resume. Check your connection and try again.");
     }
   };
 
