@@ -59,7 +59,26 @@ export async function tailorResume(jobDescription: string, resume: AIResume) {
   }
 }
 
+/** Longest description sent to the AI to split into bullets. */
+const MAX_BULLETS_SOURCE_LENGTH = 50_000;
+
+/**
+ * Splits a description into bullets while an AI suggestion is applied. The
+ * suggestion was already counted against the SUGGESTIONS quota, so this only
+ * checks the user may use the feature.
+ */
 export async function convertToBullets(content: string) {
+  const userId = await getUserId();
+  await checkAIAccess(userId, AIFeature.SUGGESTIONS);
+  if (typeof content !== "string") {
+    throw new AppError("Invalid description", { status: 400 });
+  }
+  if (content.length > MAX_BULLETS_SOURCE_LENGTH) {
+    throw new AppError("This description is too long to split into bullets", {
+      status: 400,
+    });
+  }
+
   const provider = getMultiProvider();
   const response = await provider.generate(
     buildConvertToBulletsPrompt({ content }),

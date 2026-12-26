@@ -3,6 +3,14 @@ import { PHOTO_MAX_BYTES, PHOTO_MAX_LABEL } from "./photo";
 
 export const optionalString = z.string().trim().optional().or(z.literal(""));
 
+/**
+ * A CSS hex colour, as <input type="color"> produces. The resume colour is
+ * written into a <style> tag, so nothing else may get through.
+ */
+export function isHexColor(value: string): boolean {
+  return /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value);
+}
+
 export const headerSchema = z.object({
   photo: z
     .custom<File | null | undefined>()

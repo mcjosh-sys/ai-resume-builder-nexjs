@@ -11,6 +11,7 @@ import {
   checkResumeLimit,
   getUserPlan,
 } from "@/lib/subscription";
+import { isHexColor } from "@/lib/validation";
 import { getUserId } from "@/server/action";
 import { deletePhoto, uploadPhoto } from "@/server/images";
 import { analyzeResume } from "@/features/ats/engine/analyze";
@@ -470,6 +471,11 @@ export async function saveResume(data: RawResume) {
     if (photo instanceof File) {
       photo = undefined;
     }
+  }
+
+  // The colour is written into a <style> tag when the resume renders.
+  if (rest.colorHex && rest.colorHex !== FREE_COLOR && !isHexColor(rest.colorHex)) {
+    rest.colorHex = FREE_COLOR;
   }
 
   // ── Photo handling ──────────────────────────────────────────────────────────

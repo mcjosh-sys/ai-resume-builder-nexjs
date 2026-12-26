@@ -30,6 +30,7 @@ export type {
 } from "./templates/shared";
 
 import { Case, Default, Switch } from "@/components/helpers/app-switch";
+import { isHexColor } from "@/lib/validation";
 import type { TemplateResume } from "./templates/shared";
 
 export function ResumeTemplateRenderer({
@@ -47,7 +48,7 @@ export function ResumeTemplateRenderer({
 
   return (
     <>
-      {colorHex && colorHex !== "default" && baseColor && colorWeight && (
+      {isHexColor(colorHex) && baseColor && colorWeight && (
         <style
           dangerouslySetInnerHTML={{
             __html: `

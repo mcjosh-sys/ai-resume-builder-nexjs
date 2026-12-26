@@ -2,6 +2,7 @@ import {
   editorStateToHtml,
   isSerializedRichText,
 } from "@/components/editor/utils/rich-text-conversions";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import { cn } from "@/lib/utils";
 import { ResumeTemplate } from "../../resource/templates";
 
@@ -188,7 +189,7 @@ export function RichText({
             "richtext-content text-sm whitespace-pre-line",
             className,
           )}
-          dangerouslySetInnerHTML={{ __html: content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(content) }}
         />
       </>
     );
