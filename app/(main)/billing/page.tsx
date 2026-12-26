@@ -25,6 +25,7 @@ function fmt(date: Date | null) {
 const PRO_INCLUDES: [string, string][] = [
   ["Resumes", "Unlimited"],
   ["Templates", "All 15"],
+  ["Profile photo", "On 5 templates"],
   ["Colour themes and borders", "All"],
   ["AI Rewrite", "10 a month"],
   ["AI Tailor to Job", "10 a month"],
