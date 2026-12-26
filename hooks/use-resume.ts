@@ -326,13 +326,15 @@ export const useResume = ({
   // historyUndo / historyRedo are stable (empty useCallback deps in useHistory)
 
   const undo = useCallback(() => {
-    historyUndo();
-    setMeta((prev) => ({ ...prev, changeId: createId() }));
+    if (historyUndo()) {
+      setMeta((prev) => ({ ...prev, changeId: createId() }));
+    }
   }, [historyUndo]);
 
   const redo = useCallback(() => {
-    historyRedo();
-    setMeta((prev) => ({ ...prev, changeId: createId() }));
+    if (historyRedo()) {
+      setMeta((prev) => ({ ...prev, changeId: createId() }));
+    }
   }, [historyRedo]);
 
   return {
