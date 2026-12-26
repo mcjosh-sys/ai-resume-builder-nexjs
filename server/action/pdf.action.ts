@@ -10,6 +10,9 @@ import { getBrowser } from "./browser.action";
 
 const PHOTO_HOSTS = ["utfs.io", "i.pravatar.cc"];
 
+/** How long to wait for photos before printing without them. */
+const IMAGE_WAIT_MS = 15_000;
+
 /** Whether the PDF page may load this URL. Everything else is blocked. */
 export function isAllowedPdfResource(url: string, appUrl: string = env.NEXT_PUBLIC_APP_URL): boolean {
   let parsed: URL;
@@ -56,30 +59,17 @@ export async function generatePdf(html: string, noMargins: boolean) {
 
     await page.emulateMediaType("print");
 
-    await page.setContent(html, {
-      waitUntil: "domcontentloaded",
-    });
-
-    await page.evaluate(() => {
-      return new Promise<void>((resolve) => {
-        const images = Array.from(document.images);
-
-        if (images.length === 0) return resolve();
-
-        let loaded = 0;
-
-        const done = () => {
-          loaded++;
-          if (loaded === images.length) resolve();
-        };
-
-        images.forEach((img) => {
-          if (img.complete) return done();
-          img.onload = done;
-          img.onerror = done;
-        });
+    // JavaScript is off, so the page can't report when its images finish:
+    // onload handlers never run. The load event fires once every image has
+    // loaded or failed (blocked ones fail at once). If a photo host stalls,
+    // print what has arrived rather than hang the request.
+    await page
+      .setContent(html, { waitUntil: "load", timeout: IMAGE_WAIT_MS })
+      .catch((error) => {
+        // By name: puppeteer's CJS and ESM builds each have their own class.
+        if (!(error instanceof Error && error.name === "TimeoutError")) throw error;
+        console.warn(`Images still loading after ${IMAGE_WAIT_MS} ms; printing without them`);
       });
-    });
 
     const margin = noMargins ? "0cm" : "0.6cm";
 
