@@ -2,6 +2,7 @@ import "server-only";
 
 // Server-only, not a server action: it hands out a shared headless browser.
 
+import { env } from "@/env";
 import chromium from "@sparticuz/chromium-min";
 import puppeteer, { Browser } from "puppeteer-core";
 
@@ -17,7 +18,10 @@ let closingTimeout: NodeJS.Timeout | null = null;
 async function getExecutablePath() {
   const isLocal = process.env.NODE_ENV === "development";
   if (isLocal) {
-    return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    return (
+      env.CHROME_EXECUTABLE_PATH ??
+      "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    );
   }
   return await chromium.executablePath(
     `https://github.com/Sparticuz/chromium/releases/download/v148.0.0/chromium-v148.0.0-pack.x64.tar`,
