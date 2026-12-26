@@ -5,8 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
-  ...{
+  {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
     },
@@ -17,6 +16,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated Prisma client (gitignored, rebuilt by `prisma generate`).
+    "lib/generated/**",
   ]),
 ]);
 
