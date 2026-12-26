@@ -24,12 +24,12 @@ const CHALK_THEME_TOGGLE =
 export function EditorShellHeader() {
   const {
     editorState,
-    resumeState: { lastSaved, isSaving, hasUnsavedChanges },
+    resumeState: { lastSaved, isSaving, hasUnsavedChanges, flush },
     resumeMetadata: { title },
     stepper: { steps },
   } = useEditorContext();
 
-  const { selectedTemplate, colorHex, setActiveMobileMode } = editorState;
+  const { setActiveMobileMode } = editorState;
   // Live: the same score the server saves, recalculated as the resume changes.
   const { score } = useAtsReport();
   const sidebar = useSidebar();
@@ -90,9 +90,7 @@ export function EditorShellHeader() {
               size="icon-sm"
               aria-label="Download PDF"
               title="Download PDF"
-              steps={steps}
-              template={selectedTemplate}
-              colorHex={colorHex}
+              prepare={flush}
               type="button"
               className="ml-1"
             />
@@ -146,9 +144,7 @@ export function EditorShellHeader() {
             <SaveButton variant="chalk" />
             <DownloadPdfButton
               variant="tape"
-              steps={steps}
-              template={selectedTemplate}
-              colorHex={colorHex}
+              prepare={flush}
               type="button"
             >
               <Download className="size-4" />

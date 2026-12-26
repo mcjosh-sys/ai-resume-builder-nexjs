@@ -1,161 +1,82 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import {
-  ResumeTemplateRenderer,
-  TemplateResume,
-} from "@/features/editor/components/resume-template-renderer";
-import { stepsToTemplateResume } from "@/features/editor/helpers/resume-helpers";
-import {
-  getTemplateById,
-  ResumeTemplate,
-} from "@/features/editor/resource/templates";
-import { Step } from "@/features/editor/types/editor-resume.type";
-import { renderReactToHtml } from "@/lib/pdf";
-import { filenameFromDisposition, resumePdfFilename } from "@/lib/filename";
+import { filenameFromDisposition } from "@/lib/filename";
 import { cn, downalodObject } from "@/lib/utils";
 import { Download, Loader2 } from "lucide-react";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useState, type ComponentProps } from "react";
 import { toast } from "sonner";
 
 type DownloadPdfButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   onSuccess?: () => void;
   onError?: (error: unknown) => void;
-  iconOnly?: boolean;
 } & (
-    | { resumeId: string; steps?: never; template?: never; colorHex?: never }
+    | { resumeId: string; prepare?: never }
     | {
-        steps: Step[];
-        template?: string;
-        colorHex?: string;
+        /**
+         * Runs before the download and resolves to the resume id. The editor
+         * passes its `flush`, so the PDF includes edits not yet auto-saved.
+         */
+        prepare: () => Promise<string | null>;
         resumeId?: never;
       }
   );
-// interface DownloadPdfButtonProps extends Omit<
-//   ComponentProps<typeof Button>,
-//   "onClick"
-// > {
-//   onSuccess?: () => void;
-//   onError?: (error: unknown) => void;
-//   iconOnly?: boolean;
-//   resumeId?: string | null;
-// }
-// interface DownloadPdfButtonProps extends Omit<
-//   ComponentProps<typeof Button>,
-//   "onClick"
-// > {
-//   onSuccess?: () => void;
-//   onError?: (error: unknown) => void;
-//   iconOnly?: boolean;
-// }
 
-const NOT_READY_ERROR =
-  "The resume is still loading. Wait a moment, then download again.";
+const NOTHING_YET_ERROR =
+  "There's nothing to download yet. Add some details to your resume first.";
+const SAVE_ERROR =
+  "Couldn't save your latest changes, so the PDF wasn't created. Try again.";
 const GENERATE_ERROR =
   "Couldn't create the PDF. Check your connection and download again.";
 
+/**
+ * Downloads a resume as a PDF, printed on the server from the saved resume
+ * (`/api/resumes/[id]/pdf`).
+ */
 export function DownloadPdfButton({
   resumeId,
-  steps,
-  template,
-  colorHex,
+  prepare,
   onSuccess,
   onError,
-  iconOnly = false,
   className,
   children,
+  disabled,
   ...props
 }: DownloadPdfButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const [templateData, setTemplateData] = useState({
-    resume: null as TemplateResume | null,
-    template: null as ResumeTemplate | null,
-    colorHex: "default",
-  });
 
-  const isFromEditor = !!steps?.length;
-
-  useEffect(() => {
-    if (!steps || !steps.length) return;
-    const resume = stepsToTemplateResume(steps);
-    setTemplateData({
-      resume,
-      template: getTemplateById(template),
-      colorHex: colorHex || "default",
-    });
-  }, [template, colorHex, steps]);
-
-  const downloadPdf = async () => {
-    // await loadResume();
-    if (!templateData.resume) {
-      toast.error(NOT_READY_ERROR);
-      return;
-    }
-
-    const resumePreview = document.getElementById("resumePdf");
-    if (!resumePreview) {
-      toast.error(NOT_READY_ERROR);
-      return;
-    }
-
+  const handleDownload = async () => {
+    if (isLoading) return;
     setIsLoading(true);
     try {
-      const css = await fetch("/css/main.css").then((res) => res.text());
-
-      const html = renderReactToHtml(css, resumePreview.innerHTML);
-
-      const response = await fetch(`/api/resumes/pdf`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          html,
-          noMargins: templateData.template?.noMargins,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Failed to generate PDF");
+      let id: string | null | undefined = resumeId;
+      if (prepare) {
+        try {
+          id = await prepare();
+        } catch (error) {
+          console.error("Error saving before the PDF download:", error);
+          toast.error(SAVE_ERROR);
+          onError?.(error);
+          return;
+        }
+      }
+      if (!id) {
+        toast.error(NOTHING_YET_ERROR);
+        return;
       }
 
-      // Convert response to a blob and trigger browser download
-      const blob = await response.blob();
-      const filename = resumePdfFilename(templateData.resume);
-      downalodObject(filename, blob);
-
-      toast.success("PDF downloaded");
-
-      onSuccess?.();
-    } catch (error) {
-      console.error("Error generating PDF:", error);
-      toast.error(GENERATE_ERROR);
-      onError?.(error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const downloadPdfById = async () => {
-    if (!resumeId) return;
-    setIsLoading(true);
-    try {
-      const response = await fetch(`/api/resumes/${resumeId}/pdf`);
-
+      const response = await fetch(`/api/resumes/${encodeURIComponent(id)}/pdf`);
       if (!response.ok) {
-        throw new Error("Failed to generate PDF");
+        throw new Error(`Failed to generate PDF (${response.status})`);
       }
 
-      // Convert response to a blob and trigger browser download
       const blob = await response.blob();
       const filename =
         filenameFromDisposition(response.headers.get("Content-Disposition")) ??
         "resume.pdf";
-
       downalodObject(filename, blob);
 
       toast.success("PDF downloaded");
-
       onSuccess?.();
     } catch (error) {
       console.error("Error generating PDF:", error);
@@ -166,53 +87,32 @@ export function DownloadPdfButton({
     }
   };
 
-  const handleDownload = () => {
-    if (isFromEditor) {
-      downloadPdf();
-    } else {
-      downloadPdfById();
-    }
-  };
-
   return (
-    <>
-      <Button
-        onClick={handleDownload}
-        disabled={isLoading || props.disabled}
-        aria-busy={isLoading || undefined}
-        className={cn(
-          "inline-grid [grid-template-areas:'stack'] relative justify-items-center items-center overflow-hidden",
-          className,
-        )}
-        {...props}
-      >
-        <Loader2
-          aria-hidden="true"
-          className={cn(
-            "[grid-area:stack] transition-opacity",
-            isLoading ? "visible animate-spin" : "invisible opacity-0",
-          )}
-        />
-        <span
-          className={cn(
-            "inline-flex items-center gap-2 [grid-area:stack] transition-opacity",
-            !isLoading ? "visible opacity-100" : "invisible opacity-0",
-          )}
-        >
-          {children ? children : <Download aria-hidden="true" />}
-        </span>
-      </Button>
-      {templateData.resume && (
-        <div id="resumePdf" className="h-0 w-0 overflow-hidden">
-          <div className="resume-preview-container">
-            <ResumeTemplateRenderer
-              data={templateData.resume}
-              template={templateData.template!}
-              colorHex={templateData.colorHex}
-            />
-          </div>
-        </div>
+    <Button
+      {...props}
+      onClick={handleDownload}
+      disabled={isLoading || disabled}
+      aria-busy={isLoading || undefined}
+      className={cn(
+        "inline-grid [grid-template-areas:'stack'] relative justify-items-center items-center overflow-hidden",
+        className,
       )}
-    </>
+    >
+      <Loader2
+        aria-hidden="true"
+        className={cn(
+          "[grid-area:stack] transition-opacity",
+          isLoading ? "visible animate-spin" : "invisible opacity-0",
+        )}
+      />
+      <span
+        className={cn(
+          "inline-flex items-center gap-2 [grid-area:stack] transition-opacity",
+          !isLoading ? "visible opacity-100" : "invisible opacity-0",
+        )}
+      >
+        {children ? children : <Download aria-hidden="true" />}
+      </span>
+    </Button>
   );
 }
