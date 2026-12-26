@@ -48,11 +48,12 @@ export type RawResume = {
   createdAt?: Date;
 };
 
+/** A resume the user owns. Deleted resumes count as not found. */
 export async function getResume(id: string) {
   const userId = await getUserId();
 
   const resume = await prisma.resume.findUnique({
-    where: { id, userId },
+    where: { id, userId, isDeleted: false },
     include: {
       workExperiences: true,
       educations: true,
@@ -188,7 +189,8 @@ async function insertResume(
 
 /**
  * Overwrites a resume the user owns. Only saveResume calls this, after its
- * checks. `photoUrl` undefined leaves the stored photo as it is.
+ * checks. `photoUrl` undefined leaves the stored photo as it is. Fails if the
+ * resume was deleted meanwhile, so a late save can't attach a photo to it.
  */
 async function overwriteResume(
   userId: string,
@@ -211,7 +213,7 @@ async function overwriteResume(
   } = data;
 
   return await prisma.resume.update({
-    where: { id, userId },
+    where: { id, userId, isDeleted: false },
     data: {
       ...pickClientFields(data),
       photoUrl,
@@ -264,18 +266,18 @@ async function overwriteResume(
 }
 
 /**
- * Deletes a replaced photo unless another resume still shows it (a duplicate
- * shares its source's photo).
+ * Deletes a photo no resume shows any more. A duplicate shares its source's
+ * photo, so the file stays while any resume that isn't deleted points at it.
  */
 async function releasePhoto(url: string | null | undefined) {
   if (!url) return;
-  const stillUsed = await prisma.resume.count({ where: { photoUrl: url } });
+  const stillUsed = await prisma.resume.count({ where: { photoUrl: url, isDeleted: false } });
   if (stillUsed > 0) return;
   try {
     await deletePhoto(url);
   } catch (error) {
-    // The resume is already saved; a leftover file is not worth failing over.
-    console.error("[resume] Could not delete a replaced photo", error);
+    // The resume change is already saved; a leftover file is not worth failing over.
+    console.error("[resume] Could not delete a photo", error);
   }
 }
 
@@ -339,19 +341,26 @@ export async function getUserResumes(limit?: number) {
   });
 }
 
+/** Removes a resume from the user's list, along with its photo. */
 export async function deleteResume(id: string) {
   const userId = await getUserId();
-  return prisma.resume.update({
+  const deleted = await prisma.resume.update({
     where: { id, userId },
     data: { isDeleted: true },
   });
+  // Saves stop once a resume is deleted, so this is its last photo.
+  if (deleted.photoUrl) {
+    await prisma.resume.update({ where: { id, userId }, data: { photoUrl: null } });
+    await releasePhoto(deleted.photoUrl);
+  }
+  return { ...deleted, photoUrl: null };
 }
 
 export async function cloneResume(id: string): Promise<ResumeCreationResult> {
   const userId = await getUserId();
 
   const source = await prisma.resume.findUnique({
-    where: { id, userId },
+    where: { id, userId, isDeleted: false },
     include: {
       workExperiences: true,
       educations: true,
@@ -469,9 +478,17 @@ export async function saveResume(data: RawResume) {
     photoUrl = null;
   }
 
-  const saved = id
-    ? await overwriteResume(userId, id, rest, photoUrl, existing?.photoUrl)
-    : await insertResume(userId, rest, photoUrl ?? null);
+  let saved;
+  try {
+    saved = id
+      ? await overwriteResume(userId, id, rest, photoUrl, existing?.photoUrl)
+      : await insertResume(userId, rest, photoUrl ?? null);
+  } catch (error) {
+    // Nothing points at the new upload (the resume may have been deleted
+    // meanwhile), so don't leave the file behind.
+    await releasePhoto(photoUrl);
+    throw error;
+  }
 
   // Delete the old photo only once the resume no longer points at it.
   if (photoUrl !== undefined && existing?.photoUrl && existing.photoUrl !== photoUrl) {
