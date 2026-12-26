@@ -35,21 +35,23 @@ import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-const _WorkExperienceForm = ({
+const WorkExperienceFormFields = ({
   data,
   onChange,
 }: FormCompProps<"experience">) => {
+  const values = { workExperiences: (data?.workExperiences as any) ?? [] };
   const form = useForm<WorkExperienceValues>({
     resolver: zodResolver(workExperienceSchema),
-    defaultValues: {
-      workExperiences: (data?.workExperiences as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch(async (value) => {
+      if (isResetting()) return;
       const isValid = await form.trigger();
       if (!isValid) return;
       const workExperiences = value.workExperiences?.filter(
@@ -57,16 +59,18 @@ const _WorkExperienceForm = ({
       );
       const hasChanged = !isEqual(workExperiences, data.workExperiences);
       if (!hasChanged) return;
+      const sent = structuredClone(workExperiences ?? []);
+      markSent({ workExperiences: sent });
       onChange({
         id: "experience",
         data: {
-          workExperiences: structuredClone(workExperiences ?? []),
+          workExperiences: sent,
         },
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -199,7 +203,7 @@ function WorkExperienceItem({
           <FormItem>
             <FormLabel>Job title</FormLabel>
             <FormControl>
-              <Input {...field} autoFocus />
+              <Input {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -286,7 +290,7 @@ export default function WorkExperienceForm() {
     (section) => section.id === "experience",
   )?.data;
   return (
-    <_WorkExperienceForm
+    <WorkExperienceFormFields
       data={data ?? { workExperiences: [] }}
       onChange={updateSection}
     />

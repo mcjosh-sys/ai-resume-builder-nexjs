@@ -12,22 +12,25 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-function _SummaryForm({ data, onChange }: FormCompProps<"summary">) {
+function SummaryFormFields({ data, onChange }: FormCompProps<"summary">) {
+  const values = { summary: data?.summary || "" };
   const form = useForm<SummaryValues>({
     resolver: zodResolver(summarySchema),
-    defaultValues: {
-      summary: data?.summary || "",
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const { unsubscribe } = form.watch(async (values) => {
+      if (isResetting()) return;
       const isValid = await form.trigger();
       if (!isValid) return;
       const hasChanged = values.summary !== data.summary;
       if (!hasChanged) return;
+      markSent({ summary: values.summary || "" });
       onChange({
         id: "summary",
         data: {
@@ -36,7 +39,7 @@ function _SummaryForm({ data, onChange }: FormCompProps<"summary">) {
       });
     });
     return unsubscribe;
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   return (
     <>
@@ -72,5 +75,5 @@ export default function SummaryForm() {
 
   const data = stepper.steps.find((section) => section.id === "summary")?.data;
 
-  return <_SummaryForm data={data ?? {}} onChange={updateSection} />;
+  return <SummaryFormFields data={data ?? {}} onChange={updateSection} />;
 }

@@ -34,31 +34,35 @@ import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-function _EducationForm({ data, onChange }: FormCompProps<"education">) {
+function EducationFormFields({ data, onChange }: FormCompProps<"education">) {
+  const values = { educations: (data?.educations as any) ?? [] };
   const form = useForm<EducationValues>({
     resolver: zodResolver(educationSchema),
-    defaultValues: {
-      educations: (data?.educations as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const educations = value.educations?.filter((edu) => edu !== undefined);
       const hasChanged = !isEqual(educations, data.educations);
       if (!hasChanged) return;
+      const sent = structuredClone(educations ?? []);
+      markSent({ educations: sent });
       onChange({
         id: "education",
         data: {
-          educations: structuredClone(educations ?? []),
+          educations: sent,
         },
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -176,7 +180,7 @@ function EducationItem({ id, form, index, remove }: EducationItemProps) {
           <FormItem>
             <FormLabel>Degree</FormLabel>
             <FormControl>
-              <Input {...field} autoFocus />
+              <Input {...field} />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -251,7 +255,7 @@ export default function EducationForm() {
   const educationStep = stepper.steps.find((step) => step.id === "education");
   if (!educationStep) return null;
   return (
-    <_EducationForm
+    <EducationFormFields
       data={educationStep.data ?? { educations: [] }}
       onChange={updateSection}
     />

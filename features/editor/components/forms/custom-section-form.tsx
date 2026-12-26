@@ -17,6 +17,7 @@ import { isEqual } from "lodash";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { OtherFieldStep } from "../../types/editor-resume.type";
 
 interface CustomSectionFormProps {
@@ -24,31 +25,42 @@ interface CustomSectionFormProps {
   onChange: (step: Pick<OtherFieldStep, "id" | "data">) => void;
 }
 
-function _CustomSectionForm({ step, onChange }: CustomSectionFormProps) {
-  const data = step.data as OtherFieldValues | undefined;
+type CustomSectionValues = NonNullable<OtherFieldValues>;
 
-  const form = useForm<NonNullable<OtherFieldValues>>({
+const customSectionFormValues = (
+  data: Partial<CustomSectionValues> | undefined,
+): CustomSectionValues => ({
+  title: data?.title ?? "",
+  subtitle: data?.subtitle ?? "",
+  description: data?.description ?? "",
+  startDate: data?.startDate ?? "",
+  endDate: data?.endDate ?? "",
+});
+
+function CustomSectionFormFields({ step, onChange }: CustomSectionFormProps) {
+  const data = step.data as OtherFieldValues | undefined;
+  const values = customSectionFormValues(data);
+
+  const form = useForm<CustomSectionValues>({
     resolver: zodResolver(otherFieldSchema as any),
-    defaultValues: {
-      title: data?.title ?? "",
-      subtitle: data?.subtitle ?? "",
-      description: data?.description ?? "",
-      startDate: data?.startDate ?? "",
-      endDate: data?.endDate ?? "",
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const hasChanged = !isEqual(value, data);
       if (!hasChanged) return;
+      const sent = structuredClone(value);
+      markSent(customSectionFormValues(sent));
       onChange({
         id: step.id,
-        data: structuredClone(value) as any,
+        data: sent as any,
       });
     });
     return () => subscription.unsubscribe();
-  }, [form, data, onChange, step.id]);
+  }, [form, data, onChange, step.id, markSent, isResetting]);
 
   return (
     <Form {...form}>
@@ -60,7 +72,7 @@ function _CustomSectionForm({ step, onChange }: CustomSectionFormProps) {
             <FormItem>
               <FormLabel>Title</FormLabel>
               <FormControl>
-                <Input {...field} autoFocus placeholder="e.g. Volunteer work" />
+                <Input {...field} placeholder="e.g. Volunteer work" />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -160,5 +172,13 @@ export default function CustomSectionForm() {
     | undefined;
   if (!otherFieldStep) return null;
 
-  return <_CustomSectionForm step={otherFieldStep} onChange={updateSection} />;
+  // Keyed by section: two custom sections render the same component, so
+  // without a key, switching between them kept the first one's form state.
+  return (
+    <CustomSectionFormFields
+      key={otherFieldStep.id}
+      step={otherFieldStep}
+      onChange={updateSection}
+    />
+  );
 }

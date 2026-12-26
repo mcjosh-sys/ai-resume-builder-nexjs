@@ -40,6 +40,7 @@ import { GripHorizontal, Plus, X } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
 const LANGUAGE_LEVELS = [
@@ -114,26 +115,29 @@ function LevelSelect({
   );
 }
 
-function _LanguagesForm({ data, onChange }: FormCompProps<"languages">) {
+function LanguagesFormFields({ data, onChange }: FormCompProps<"languages">) {
+  const values = { languages: (data?.languages as any) ?? [] };
   const form = useForm<LanguageValues>({
     resolver: zodResolver(languageSchema),
-    defaultValues: {
-      languages: (data?.languages as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const languages = value.languages?.filter((l) => l !== undefined);
       const hasChanged = !isEqual(languages, data.languages);
       if (!hasChanged) return;
+      const sent = structuredClone(languages ?? []) as any;
+      markSent({ languages: sent });
       onChange({
         id: "languages",
-        data: { languages: structuredClone(languages ?? []) as any },
+        data: { languages: sent },
       });
     });
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -281,7 +285,7 @@ export default function LanguagesForm() {
   const step = stepper.steps.find((s) => s.id === "languages");
   if (!step) return null;
   return (
-    <_LanguagesForm
+    <LanguagesFormFields
       data={step.data ?? { languages: [] }}
       onChange={updateSection}
     />

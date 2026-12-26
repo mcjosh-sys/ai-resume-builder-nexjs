@@ -34,36 +34,40 @@ import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-function _CertificationsForm({
+function CertificationsFormFields({
   data,
   onChange,
 }: FormCompProps<"certifications">) {
+  const values = { certifications: (data?.certifications as any) ?? [] };
   const form = useForm<CertificationValues>({
     resolver: zodResolver(certificationSchema),
-    defaultValues: {
-      certifications: (data?.certifications as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const certifications = value.certifications?.filter(
         (c) => c !== undefined,
       );
       const hasChanged = !isEqual(certifications, data.certifications);
       if (!hasChanged) return;
+      const sent = structuredClone(certifications ?? []);
+      markSent({ certifications: sent });
       onChange({
         id: "certifications",
         data: {
-          certifications: structuredClone(certifications ?? []),
+          certifications: sent,
         },
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -188,7 +192,7 @@ function CertificationItem({
             <FormControl>
               <Input
                 {...field}
-                autoFocus
+               
                 placeholder="AWS Solutions Architect"
               />
             </FormControl>
@@ -281,7 +285,7 @@ export default function CertificationsForm() {
   const certStep = stepper.steps.find((step) => step.id === "certifications");
   if (!certStep) return null;
   return (
-    <_CertificationsForm
+    <CertificationsFormFields
       data={certStep.data ?? { certifications: [] }}
       onChange={updateSection}
     />
