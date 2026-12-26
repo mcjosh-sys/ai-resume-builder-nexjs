@@ -60,6 +60,21 @@ async function handleSubscriptionCreate(data: any) {
   });
 }
 
+/**
+ * Fires as soon as a subscription is cancelled (from our billing page or from
+ * Paystack's manage link). Access continues until subscription.disable fires at
+ * the end of the paid period.
+ */
+async function handleSubscriptionNotRenew(data: any) {
+  const subscriptionCode: string | undefined = data.subscription_code;
+  if (!subscriptionCode) return;
+
+  await prisma.subscription.updateMany({
+    where: { paystackSubscriptionCode: subscriptionCode },
+    data: { cancelAtPeriodEnd: true },
+  });
+}
+
 async function handleSubscriptionDisable(data: any) {
   const subscriptionCode: string = data.subscription_code;
   if (!subscriptionCode) return;
@@ -106,6 +121,9 @@ export async function POST(req: NextRequest) {
         break;
       case "subscription.create":
         await handleSubscriptionCreate(event.data);
+        break;
+      case "subscription.not_renew":
+        await handleSubscriptionNotRenew(event.data);
         break;
       case "subscription.disable":
         await handleSubscriptionDisable(event.data);
