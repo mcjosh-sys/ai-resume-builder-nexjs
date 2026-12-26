@@ -14,12 +14,13 @@ const FREE_FEATURES = [
   "ATS check with job keyword match",
   "Unlimited bullet point conversion",
   "1 Suggestions run per month",
-  "Photo upload and custom sections",
+  "Custom sections",
 ];
 
 const PRO_FEATURES = [
   "Unlimited resumes",
   "All 15 templates",
+  "Profile photo on 5 templates",
   "Every colour theme and border style",
   "Unlimited PDF export",
   "ATS check with job keyword match",

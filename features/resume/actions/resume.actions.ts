@@ -429,7 +429,8 @@ export async function renameResume(id: string, title: string) {
 }
 
 export async function saveResume(data: RawResume) {
-  const { id, photo, ...rest } = data;
+  const { id, photo: sentPhoto, ...rest } = data;
+  let photo = sentPhoto;
   const userId = await getUserId();
   if (!userId) throw new AppError("Unauthorized", { status: 401 });
 
@@ -464,6 +465,10 @@ export async function saveResume(data: RawResume) {
     // Lock border style to Squircle
     if (rest.borderStyle && rest.borderStyle !== FREE_BORDER_STYLE) {
       rest.borderStyle = BorderStyle[FREE_BORDER_STYLE as keyof typeof BorderStyle];
+    }
+    // No free template shows a photo, so don't upload one (removing is fine)
+    if (photo instanceof File) {
+      photo = undefined;
     }
   }
 

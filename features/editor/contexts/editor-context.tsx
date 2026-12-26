@@ -55,8 +55,10 @@ export type EditorContext = {
     updateResumeMetadata: (data: Partial<ResumeMetadata>) => void;
   };
   usage: {
+    /** FREE until the plan has loaded; check `isLoaded` before relying on it. */
     currentPlan: Plan;
     usageSummary: UsageSummaryItem[];
+    isLoaded: boolean;
     refresh: () => Promise<void>;
   };
 };
@@ -115,6 +117,7 @@ export const EditorContext = createContext<EditorContext>({
   usage: {
     currentPlan: "FREE",
     usageSummary: [],
+    isLoaded: false,
     refresh: async () => {},
   },
 });
