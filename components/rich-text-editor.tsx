@@ -15,11 +15,19 @@ import {
 } from "@lexical/react/LexicalComposer";
 import { LexicalErrorBoundary } from "@lexical/react/LexicalErrorBoundary";
 import { ListPlugin } from "@lexical/react/LexicalListPlugin";
-import { OnChangePlugin } from "@lexical/react/LexicalOnChangePlugin";
+import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
 import { RichTextPlugin } from "@lexical/react/LexicalRichTextPlugin";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
-import { ParagraphNode, TextNode } from "lexical";
-import { useEffect, useState } from "react";
+import {
+  $createParagraphNode,
+  $getRoot,
+  CLEAR_HISTORY_COMMAND,
+  HISTORY_MERGE_TAG,
+  ParagraphNode,
+  TextNode,
+} from "lexical";
+import { useEffect, useRef, useState } from "react";
 import { AutocompleteNode } from "./editor/nodes/autocomplete-node";
 import { AutocompletePlugin } from "./editor/plugins/autocomplete-plugin";
 import { LinkPlugin } from "./editor/plugins/link-plugin";
@@ -57,70 +65,138 @@ const editorConfig: InitialConfigType = {
 
 export default function RichTextEditor({
   placeholder = "Type something...",
-  value: initialValue,
+  value,
   onChange,
 }: {
   placeholder?: string;
   value?: string;
   onChange?: (value: string) => void;
 }) {
-  const [initialEditorState, setInitialEditorState] = useState<
-    string | undefined
-  >();
-  const [editorKey, setEditorKey] = useState(0);
-
-  useEffect(() => {
-    if (initialValue) {
-      if (!isSerializedRichText(initialValue)) {
-        htmlToEditorState(initialValue)
-          .then((serializedState) => {
-            setInitialEditorState(serializedState);
-            setEditorKey((k) => k + 1);
-          })
-          .catch((error) => {
-            console.error("Error converting HTML to EditorState:", error);
-          });
-      } else {
-        if (initialEditorState !== initialValue) {
-          setInitialEditorState(initialValue);
-          setEditorKey((k) => k + 1);
-        }
-      }
-    } else if (initialValue === undefined || initialValue === "") {
-      if (initialEditorState !== undefined) {
-        setInitialEditorState(undefined);
-        setEditorKey((k) => k + 1);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialValue]); // Deliberately only watching initialValue
+  // Read once: LexicalComposer creates its editor on mount and ignores later
+  // config. Changes to `value` after that go through ValueSyncPlugin.
+  const [initialConfig] = useState<InitialConfigType>(() => ({
+    ...editorConfig,
+    editorState: isSerializedRichText(value) ? value : undefined,
+  }));
 
   return (
     <div className="bg-background w-full overflow-hidden rounded-lg border shadow-sm">
-      <LexicalComposer
-        key={editorKey}
-        initialConfig={{
-          ...editorConfig,
-          editorState:
-            initialEditorState && initialEditorState !== ""
-              ? initialEditorState
-              : undefined,
-        }}
-      >
+      <LexicalComposer initialConfig={initialConfig}>
         <TooltipProvider>
-          <Plugins placeholder={placeholder} onChange={onChange} />
+          <Plugins placeholder={placeholder} />
+          <HistoryPlugin />
+          <ValueSyncPlugin
+            value={value}
+            onChange={onChange}
+            loaded={isSerializedRichText(value) ? value : undefined}
+          />
         </TooltipProvider>
       </LexicalComposer>
     </div>
   );
 }
 
+/** Marks updates that load an outside value, so they aren't sent back out. */
+const VALUE_SYNC_TAG = "value-sync";
+
+/**
+ * Two-way sync between the editor and a form value, without remounting.
+ *
+ * Edits go out through `onChange` as serialized editor state. A new `value`
+ * coming in is loaded into the running editor, unless it's the value the
+ * editor last sent or loaded. Remounting the editor for every new value (what
+ * this replaced) dropped focus after each keystroke, because every edit comes
+ * straight back in as `value`.
+ */
+function ValueSyncPlugin({
+  value,
+  onChange,
+  loaded,
+}: {
+  value?: string;
+  onChange?: (value: string) => void;
+  /** The value the editor was created with, if any. */
+  loaded?: string;
+}) {
+  const [editor] = useLexicalComposerContext();
+  // The value the editor holds: the last one it sent out or loaded.
+  const currentRef = useRef<string | undefined>(loaded);
+  const onChangeRef = useRef(onChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
+
+  useEffect(
+    () =>
+      editor.registerUpdateListener(
+        ({ editorState, prevEditorState, dirtyElements, dirtyLeaves, tags }) => {
+          // Same filters as Lexical's OnChangePlugin (selection-only changes,
+          // history merges such as autocomplete hints, the first render), plus
+          // our own loads.
+          if (tags.has(VALUE_SYNC_TAG) || tags.has(HISTORY_MERGE_TAG)) return;
+          if (dirtyElements.size === 0 && dirtyLeaves.size === 0) return;
+          if (prevEditorState.isEmpty()) return;
+          const json = JSON.stringify(editorState.toJSON());
+          if (json === currentRef.current) return;
+          currentRef.current = json;
+          onChangeRef.current?.(json);
+        },
+      ),
+    [editor],
+  );
+
+  useEffect(() => {
+    if (value === currentRef.current) return;
+    let cancelled = false;
+
+    const load = (serialized: string | null) => {
+      // Skip if the user typed (or a newer value arrived) while converting.
+      if (cancelled) return;
+      currentRef.current = value;
+      try {
+        if (serialized) {
+          editor.setEditorState(editor.parseEditorState(serialized), {
+            tag: VALUE_SYNC_TAG,
+          });
+        } else {
+          editor.update(
+            () => {
+              $getRoot().clear().append($createParagraphNode());
+            },
+            { tag: VALUE_SYNC_TAG },
+          );
+        }
+        // Undo shouldn't step back to the text this value replaced.
+        editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
+      } catch (error) {
+        console.error("Couldn't load the rich-text value:", error);
+      }
+    };
+
+    if (!value) {
+      load(null);
+    } else if (isSerializedRichText(value)) {
+      load(value);
+    } else {
+      // Plain HTML: stored before the editor saved JSON, or written by the AI.
+      htmlToEditorState(value).then(load, (error) =>
+        console.error("Error converting HTML to EditorState:", error),
+      );
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, value]);
+
+  return null;
+}
+
 export function Plugins({
   placeholder = "Type something...",
-  onChange,
 }: {
   placeholder?: string;
-  onChange?: (value: string) => void;
 }) {
   const [floatingAnchorElem, setAnchorFloatingElem] =
     useState<HTMLDivElement | null>(null);
@@ -174,13 +250,6 @@ export function Plugins({
           setIsLinkEditMode={setIsLinkEditMode}
         />
         <AutocompletePlugin />
-        {onChange && (
-          <OnChangePlugin
-            onChange={(editorState) => {
-              onChange(JSON.stringify(editorState.toJSON()));
-            }}
-          />
-        )}
       </div>
     </div>
   );
