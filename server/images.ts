@@ -1,20 +1,21 @@
 import "server-only";
 
 import { AppError } from "@/lib/errors";
+import { PHOTO_MAX_BYTES, PHOTO_MAX_LABEL, PHOTO_TYPES } from "@/lib/photo";
 import { utapi } from "./uploadthing";
 
 // Server-only on purpose. These used to live in a "use server" file, which
 // made them callable from the browser with any file key.
 
-const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
-
 /** Uploads a resume photo and returns its public URL. */
 export async function uploadPhoto(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) {
-    throw new AppError("The photo must be an image file.", { status: 400 });
+  // The editor converts photos to JPEG before sending them; these checks are
+  // for anything that skips it.
+  if (!PHOTO_TYPES.includes(file.type)) {
+    throw new AppError("The photo must be a JPG, PNG, WebP or GIF image.", { status: 400 });
   }
   if (file.size > PHOTO_MAX_BYTES) {
-    throw new AppError("The photo must be 4 MB or smaller.", { status: 400 });
+    throw new AppError(`The photo must be ${PHOTO_MAX_LABEL} or smaller.`, { status: 400 });
   }
   const result = await utapi.uploadFiles(file);
   const url = result.data?.ufsUrl;

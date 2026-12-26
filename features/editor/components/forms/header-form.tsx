@@ -40,14 +40,18 @@ function _HeaderForm({
   useEffect(() => {
     const subscription = form.watch(async (value) => {
       const { links, ...rest } = value;
-      const isValid = await form.trigger();
-      if (!isValid) return;
+      await form.trigger();
+      // A field that doesn't validate yet (an email still being typed) keeps
+      // its last saved value, so it never holds back the rest of the header.
+      const next: Record<string, unknown> = { ...data, ...rest };
+      for (const key of Object.keys(rest) as (keyof typeof rest)[]) {
+        if (form.getFieldState(key).invalid) {
+          next[key] = data[key as keyof typeof data];
+        }
+      }
       onChange({
         id: "header",
-        data: {
-          ...data,
-          ...rest,
-        },
+        data: next as typeof data,
       });
     });
 
