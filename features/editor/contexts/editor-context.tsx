@@ -18,6 +18,8 @@ export type EditorContext = {
     hasUnsavedChanges: boolean;
     currentResumeId?: string | null;
     save: () => Promise<void>;
+    /** Saves every change now and resolves to the resume id. */
+    flush: () => Promise<string | null>;
   };
   history: {
     canUndo: boolean;
@@ -74,6 +76,7 @@ export const EditorContext = createContext<EditorContext>({
     hasUnsavedChanges: false,
     currentResumeId: null,
     save: async () => {},
+    flush: async () => null,
   },
   history: {
     canUndo: false,

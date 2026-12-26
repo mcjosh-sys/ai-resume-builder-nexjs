@@ -195,6 +195,7 @@ export default function EditorProvider({ children }: BaseProps) {
           hasUnsavedChanges: resume.hasUnsavedChanges,
           currentResumeId: resume.currentResumeId,
           save: resume.save,
+          flush: resume.flush,
         },
         history: {
           canUndo: resume.canUndo,

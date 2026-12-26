@@ -13,6 +13,8 @@ export const env = createEnv({
     PAYSTACK_PRO_ANNUAL_PLAN_CODE: z.string().min(1),
     PAYSTACK_TEAM_MONTHLY_PLAN_CODE: z.string().optional(),
     PAYSTACK_TEAM_ANNUAL_PLAN_CODE: z.string().optional(),
+    /** Local Chrome or Chromium for PDFs in development. Defaults to Chrome on macOS. */
+    CHROME_EXECUTABLE_PATH: z.string().min(1).optional(),
   },
   client: {
     NEXT_PUBLIC_APP_URL: z.url(),

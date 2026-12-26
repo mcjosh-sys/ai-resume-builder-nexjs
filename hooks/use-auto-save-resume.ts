@@ -69,6 +69,21 @@ export const useAutoSaveResume = ({
   const resumePayloadRef = useRef({ template, colorHex, jobDescription, atsScore });
   resumePayloadRef.current = { template, colorHex, jobDescription, atsScore };
 
+  // The newest change, before the debounce. `flush` saves up to this one.
+  // Declared before the effects below that read it, so it's current for them.
+  const changeIdRef = useRef(changeId);
+  useEffect(() => {
+    changeIdRef.current = changeId;
+  }, [changeId]);
+
+  // Set as soon as a save settles, not on the next render, so `flush` can
+  // read them straight after awaiting one.
+  const lastSavedChangeIdRef = useRef<string | null>(null);
+  const currentResumeIdRef = useRef(resumeId);
+  const inFlightRef = useRef<Promise<boolean> | null>(null);
+  // For the Retry button on the failure toast, which runSave can't name itself.
+  const runSaveRef = useRef<typeof runSave | null>(null);
+
   const onPhotoSavedRef = useRef(onPhotoSaved);
   useEffect(() => {
     onPhotoSavedRef.current = onPhotoSaved;
@@ -100,78 +115,133 @@ export const useAutoSaveResume = ({
     if (isLoading) return;
     if (!debouncedChangeId || debouncedChangeId === state.lastSavedChangeId)
       return;
+    // A flush already saved the newest change, which includes this one.
+    if (changeIdRef.current === lastSavedChangeIdRef.current) return;
     updateState({ error: null, hasUnsavedChanges: true });
   }, [debouncedChangeId, state.lastSavedChangeId, isLoading]);
 
-  // `save` is stable — it reads all mutable values via refs, so it never needs
-  // to be recreated when resume data changes. This prevents the auto-save
-  // useEffect below from firing on every render.
+  // Saves the steps as they are now, recorded as `changeIdToSave`. Resolves
+  // to whether it worked. On failure it shows a toast with Retry, unless the
+  // caller reports the failure itself (`notify: false`). Stable: it reads
+  // everything through refs.
+  const runSave = useCallback(
+    (
+      changeIdToSave: string | null,
+      { notify = true }: { notify?: boolean } = {},
+    ): Promise<boolean> => {
+      const run = async () => {
+        try {
+          updateState({ error: null, isSaving: true });
+
+          const { template, colorHex, jobDescription, atsScore } =
+            resumePayloadRef.current;
+
+          const resumeData = compileResume({
+            id: currentResumeIdRef.current ?? undefined,
+            steps: stepsRef.current,
+            metadata: { template, colorHex, jobDescription, atsScore },
+          });
+
+          // Only send a photo change the server doesn't have yet.
+          if (resumeData.photo !== undefined && resumeData.photo === savedPhotoRef.current) {
+            resumeData.photo = undefined;
+          }
+          const sentPhoto = resumeData.photo;
+
+          const updatedResume = await saveResume(resumeData);
+
+          if (sentPhoto !== undefined) {
+            savedPhotoRef.current = sentPhoto;
+            if (isMountedRef.current) onPhotoSavedRef.current?.(updatedResume.photoUrl ?? null);
+          }
+
+          lastSavedChangeIdRef.current = changeIdToSave;
+          currentResumeIdRef.current = updatedResume.id;
+          if (isMountedRef.current)
+            updateState({
+              lastSavedChangeId: changeIdToSave,
+              currentResumeId: updatedResume.id,
+              lastSaved: new Date(),
+            });
+          return true;
+        } catch (error) {
+          console.error(error);
+          if (isMountedRef.current)
+            updateState({
+              error:
+                error instanceof AppError
+                  ? error
+                  : new AppError("Could not save resume", { status: 500 }),
+            });
+
+          if (notify) {
+            toast.error("Could not save changes", {
+              action: {
+                label: "Retry",
+                // Does nothing while another save runs; that one reports
+                // its own result.
+                onClick: () => {
+                  if (!inFlightRef.current) void runSaveRef.current?.(changeIdRef.current);
+                },
+              },
+              position: "bottom-right",
+            });
+          }
+          return false;
+        } finally {
+          if (isMountedRef.current) {
+            updateState((prev) => ({
+              isSaving: false,
+              // A flush can save the newest change before the debounce
+              // catches up; then nothing is left to save.
+              hasUnsavedChanges:
+                !!prev.error ||
+                (changeIdToSave !== debouncedChangeIdRef.current &&
+                  changeIdToSave !== changeIdRef.current),
+            }));
+          }
+        }
+      };
+
+      const promise = run();
+      inFlightRef.current = promise;
+      promise.finally(() => {
+        if (inFlightRef.current === promise) inFlightRef.current = null;
+      });
+      return promise;
+    },
+    // `updateState` is stable (wraps `setState`), everything else is via refs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [updateState],
+  );
+
+  useEffect(() => {
+    runSaveRef.current = runSave;
+  }, [runSave]);
+
+  // The auto-save: saves up to the debounced change, unless a save is running.
   const save = useCallback(async () => {
     const currentState = stateRef.current;
-    if (!currentState.hasUnsavedChanges || currentState.isSaving) return;
+    if (!currentState.hasUnsavedChanges || currentState.isSaving || inFlightRef.current) return;
+    await runSave(debouncedChangeIdRef.current);
+  }, [runSave]);
 
-    const changeIdToSave = debouncedChangeIdRef.current;
-
-    try {
-      updateState({ error: null, isSaving: true });
-
-      const { template, colorHex, jobDescription, atsScore } =
-        resumePayloadRef.current;
-
-      const resumeData = compileResume({
-        id: currentState.currentResumeId ?? undefined,
-        steps: stepsRef.current,
-        metadata: { template, colorHex, jobDescription, atsScore },
-      });
-
-      // Only send a photo change the server doesn't have yet.
-      if (resumeData.photo !== undefined && resumeData.photo === savedPhotoRef.current) {
-        resumeData.photo = undefined;
-      }
-      const sentPhoto = resumeData.photo;
-
-      const updatedResume = await saveResume(resumeData);
-
-      if (sentPhoto !== undefined) {
-        savedPhotoRef.current = sentPhoto;
-        if (isMountedRef.current) onPhotoSavedRef.current?.(updatedResume.photoUrl ?? null);
-      }
-
-      if (isMountedRef.current)
-        updateState({
-          lastSavedChangeId: changeIdToSave,
-          currentResumeId: updatedResume.id,
-          lastSaved: new Date(),
-        });
-    } catch (error) {
-      console.error(error);
-      if (isMountedRef.current)
-        updateState({
-          error:
-            error instanceof AppError
-              ? error
-              : new AppError("Could not save resume", { status: 500 }),
-        });
-
-      toast.error("Could not save changes", {
-        action: {
-          label: "Retry",
-          onClick: save,
-        },
-        position: "bottom-right",
-      });
-    } finally {
-      if (isMountedRef.current) {
-        updateState((prev) => ({
-          isSaving: false,
-          hasUnsavedChanges:
-            !!prev.error || changeIdToSave !== debouncedChangeIdRef.current,
-        }));
-      }
+  /**
+   * Saves every change made so far, without waiting for the debounce, and
+   * resolves to the resume's id. Waits for a save that's already running.
+   * Rejects if the save fails, without a toast: the caller says what failed.
+   * For anything that reads the saved resume straight away, such as the PDF
+   * download.
+   */
+  const flush = useCallback(async (): Promise<string | null> => {
+    while (inFlightRef.current) await inFlightRef.current;
+    const latest = changeIdRef.current;
+    if (latest !== null && latest !== lastSavedChangeIdRef.current) {
+      if (!(await runSave(latest, { notify: false })))
+        throw new AppError("Could not save resume", { status: 500 });
     }
-  // `updateState` is stable (wraps `setState`), everything else is via refs.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [updateState]);
+    return currentResumeIdRef.current ?? null;
+  }, [runSave]);
 
   // Trigger auto-save whenever there are unsaved changes.
   // Because `save` is now stable, this effect only re-runs when
@@ -181,5 +251,5 @@ export const useAutoSaveResume = ({
     save();
   }, [state.hasUnsavedChanges, state.isSaving, state.error, save]);
 
-  return { ...state, save };
+  return { ...state, save, flush };
 };

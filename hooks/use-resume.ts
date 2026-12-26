@@ -93,6 +93,7 @@ export const useResume = ({
     error,
     lastSaved,
     save,
+    flush,
   } = useAutoSaveResume({
     resumeId,
     steps,
@@ -376,6 +377,7 @@ export const useResume = ({
     setTemplate,
     setColorHex,
     save,
+    flush,
     updateResumeMetadata,
   };
 };
