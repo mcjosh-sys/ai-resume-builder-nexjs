@@ -31,9 +31,11 @@ export default function EditorProvider({ children }: BaseProps) {
   const [usageDetails, setUsageDetails] = useState<{
     currentPlan: Plan;
     usageSummary: UsageSummaryItem[];
+    isLoaded: boolean;
   }>({
     currentPlan: "FREE",
     usageSummary: [],
+    isLoaded: false,
   });
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export default function EditorProvider({ children }: BaseProps) {
   }, [resume.currentResumeId]);
 
   useEffect(() => {
-    getUserPlanDetails().then((res) => setUsageDetails(res));
+    getUserPlanDetails().then((res) => setUsageDetails({ ...res, isLoaded: true }));
   }, []);
 
   useEffect(() => {
@@ -178,7 +180,7 @@ export default function EditorProvider({ children }: BaseProps) {
   };
 
   const refreshUsageDetails = async () => {
-    getUserPlanDetails().then((res) => setUsageDetails(res));
+    getUserPlanDetails().then((res) => setUsageDetails({ ...res, isLoaded: true }));
   };
 
   return (

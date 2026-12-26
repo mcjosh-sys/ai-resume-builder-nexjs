@@ -22,7 +22,8 @@ function _HeaderForm({
   data,
   onChange,
   experienceTitles,
-}: FormCompProps<"header"> & { experienceTitles: string[] }) {
+  canAddPhoto,
+}: FormCompProps<"header"> & { experienceTitles: string[]; canAddPhoto: boolean }) {
   const form = useForm<HeaderValues>({
     resolver: zodResolver(headerSchema),
     defaultValues: {
@@ -62,24 +63,26 @@ function _HeaderForm({
     <>
       <Form {...form}>
         <form className="space-y-3">
-          <div className="w-full flex items-center justify-center">
-            <FormField
-              control={form.control}
-              name="photo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="sr-only">Photo</FormLabel>
-                  <FormControl>
-                    <ProfilePhotoSelector
-                      value={field.value ?? data.photoUrl}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+          {canAddPhoto && (
+            <div className="w-full flex items-center justify-center">
+              <FormField
+                control={form.control}
+                name="photo"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="sr-only">Photo</FormLabel>
+                    <FormControl>
+                      <ProfilePhotoSelector
+                        value={field.value ?? data.photoUrl}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <FormField
               control={form.control}
@@ -203,9 +206,13 @@ function _HeaderForm({
 }
 
 export const HeaderForm = () => {
-  const { stepper, updateSection } = useEditorContext();
+  const { stepper, updateSection, usage } = useEditorContext();
 
   if (stepper.current?.id !== "header") return null;
+
+  // No free template shows a photo, so free users get no picker. It waits for
+  // the plan to load (the plan reads FREE until then), so it never flashes up.
+  const canAddPhoto = usage.isLoaded && usage.currentPlan !== "FREE";
 
   const data = stepper.steps.find((section) => section.id === "header")?.data;
   const experience = stepper.steps.find((section) => section.id === "experience");
@@ -218,6 +225,7 @@ export const HeaderForm = () => {
       data={data ?? {}}
       onChange={updateSection}
       experienceTitles={experienceTitles}
+      canAddPhoto={canAddPhoto}
     />
   );
 };
