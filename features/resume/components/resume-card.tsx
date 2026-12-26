@@ -128,6 +128,12 @@ export function ResumeCard({
     setIsCloning(true);
     try {
       const cloned = await cloneResume(resume.id);
+      if (!cloned.ok) {
+        toast.error(cloned.error, {
+          action: { label: "See plans", onClick: () => navigate("/billing") },
+        });
+        return;
+      }
       router.refresh();
       navigate(`/editor?id=${cloned.id}`);
       toast.success("Resume duplicated");
@@ -285,6 +291,12 @@ export function ResumeListItem({
     setIsCloning(true);
     try {
       const cloned = await cloneResume(resume.id);
+      if (!cloned.ok) {
+        toast.error(cloned.error, {
+          action: { label: "See plans", onClick: () => navigate("/billing") },
+        });
+        return;
+      }
       router.refresh();
       navigate(`/editor?id=${cloned.id}`);
       toast.success("Resume duplicated");

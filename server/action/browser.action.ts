@@ -1,4 +1,6 @@
-"use server";
+import "server-only";
+
+// Server-only, not a server action: it hands out a shared headless browser.
 
 import chromium from "@sparticuz/chromium-min";
 import puppeteer, { Browser } from "puppeteer-core";

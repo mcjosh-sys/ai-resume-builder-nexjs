@@ -3,7 +3,6 @@
 import { AppError } from "@/lib/errors";
 import { getUsageSummary, getUserPlan } from "@/lib/subscription";
 import { auth } from "@clerk/nextjs/server";
-import { utapi } from "../uploadthing";
 
 export async function getUserId<T extends boolean = false>(
   safe?: T,
@@ -14,16 +13,6 @@ export async function getUserId<T extends boolean = false>(
     throw new AppError("Unauthorized", { status: 401 });
   }
   return userId;
-}
-
-export async function uploadImage(file: File, userId: string) {
-  const result = await utapi.uploadFiles(file);
-  return result.data?.ufsUrl;
-}
-
-export async function deleteImage(userId: string) {
-  const result = await utapi.deleteFiles(userId);
-  return result;
 }
 
 export async function getUserPlanDetails() {
