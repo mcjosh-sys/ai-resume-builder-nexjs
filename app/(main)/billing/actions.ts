@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getUsageSummary, getUserPlan } from "@/lib/subscription";
 import { getUserId } from "@/server/action";
-import { fetchSubscription } from "@/lib/paystack";
+import { cancelSubscription, fetchSubscription } from "@/lib/paystack";
 
 export type BillingData = {
   plan: "FREE" | "PRO" | "TEAM";
@@ -67,22 +67,30 @@ export async function cancelSubscriptionAction(): Promise<{ ok: boolean; error?:
   let emailToken: string;
   try {
     const paystackSub = await fetchSubscription(sub.paystackSubscriptionCode);
-    emailToken = (paystackSub as any).email_token;
+    emailToken = paystackSub.email_token;
     if (!emailToken) throw new Error("No email_token in Paystack response");
   } catch (err) {
+    console.error("[cancelSubscriptionAction] Fetch failed:", err);
     return { ok: false, error: "Could not retrieve subscription details from Paystack" };
   }
 
-  const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL}/api/paystack/cancel`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ emailToken }),
-  });
-
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    return { ok: false, error: data.error ?? "Cancellation failed" };
+  // Tell Paystack directly. This used to POST to /api/paystack/cancel from
+  // the server, without the user's session cookie, so the auth check in
+  // proxy.ts stopped it before it ever reached Paystack.
+  try {
+    await cancelSubscription(sub.paystackSubscriptionCode, emailToken);
+  } catch (err) {
+    console.error("[cancelSubscriptionAction] Cancel failed:", err);
+    return { ok: false, error: "Cancellation failed" };
   }
+
+  // Paystack keeps the subscription until the end of the paid period. Record
+  // that now so the billing page shows it straight away; the plan itself
+  // stays as it is until Paystack reports the subscription has ended.
+  await prisma.subscription.update({
+    where: { userId },
+    data: { cancelAtPeriodEnd: true },
+  });
 
   return { ok: true };
 }
