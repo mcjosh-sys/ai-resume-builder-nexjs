@@ -20,7 +20,8 @@ export const headerSchema = z.object({
   city: optionalString,
   country: optionalString,
   phone: optionalString,
-  email: z.email().optional(),
+  // Empty is allowed: the field starts empty, and a resume needn't have one.
+  email: z.email().optional().or(z.literal("")),
   links: z
     .array(
       z.object({
