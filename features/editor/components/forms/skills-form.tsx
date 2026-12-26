@@ -33,6 +33,7 @@ import { GripHorizontal, Plus, Star, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
 const LEVEL_MAP: Record<number, string> = {
@@ -91,37 +92,29 @@ function StarRating({
   );
 }
 
-function _SkillsForm({ data, onChange }: FormCompProps<"skills">) {
+function SkillsFormFields({ data, onChange }: FormCompProps<"skills">) {
+  const values = { skills: (data?.skills as any) ?? [] };
   const form = useForm<SkillValues>({
     resolver: zodResolver(skillSchema),
-    defaultValues: {
-      skills: (data?.skills as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const skills = value.skills?.filter((s) => s !== undefined);
       const hasChanged = !isEqual(skills, data.skills);
       if (!hasChanged) return;
+      const sent = structuredClone(skills ?? []) as any;
+      markSent({ skills: sent });
       onChange({
         id: "skills",
-        data: { skills: structuredClone(skills ?? []) as any },
+        data: { skills: sent },
       });
     });
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
-
-  // Pick up skills added from outside the form, such as a missing job keyword
-  // added from the ATS check while this step is open. Edits made here already
-  // match `data` by the time this runs, so they never trigger a reset.
-  useEffect(() => {
-    const current = form.getValues("skills")?.filter((s) => s !== undefined) ?? [];
-    const next = data.skills ?? [];
-    if (!isEqual(current, next)) {
-      form.reset({ skills: structuredClone(next) as any });
-    }
-  }, [data, form]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -265,6 +258,6 @@ export default function SkillsForm() {
   const step = stepper.steps.find((s) => s.id === "skills");
   if (!step) return null;
   return (
-    <_SkillsForm data={step.data ?? { skills: [] }} onChange={updateSection} />
+    <SkillsFormFields data={step.data ?? { skills: [] }} onChange={updateSection} />
   );
 }

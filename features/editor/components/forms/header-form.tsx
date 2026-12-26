@@ -15,31 +15,40 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 import { JobTitleField } from "./job-title-field";
 
-function _HeaderForm({
+type HeaderData = FormCompProps<"header">["data"];
+
+/** The header fields this form edits. The photo is left out: it's a File here
+ * and a URL in the resume, so it's never reset from outside. */
+const headerFormValues = (data: HeaderData) => ({
+  firstName: data.firstName ?? "",
+  lastName: data.lastName ?? "",
+  jobTitle: data.jobTitle ?? [],
+  city: data.city ?? "",
+  country: data.country ?? "",
+  phone: data.phone ?? "",
+  email: data.email ?? "",
+});
+
+function HeaderFormFields({
   data,
   onChange,
   experienceTitles,
   canAddPhoto,
 }: FormCompProps<"header"> & { experienceTitles: string[]; canAddPhoto: boolean }) {
+  const values = headerFormValues(data);
   const form = useForm<HeaderValues>({
     resolver: zodResolver(headerSchema),
-    defaultValues: {
-      firstName: data.firstName ?? "",
-      lastName: data.lastName ?? "",
-      jobTitle: data.jobTitle ?? [],
-      city: data.city ?? "",
-      country: data.country ?? "",
-      phone: data.phone ?? "",
-      email: data.email ?? "",
-      photo: undefined,
-    },
+    defaultValues: { ...values, photo: undefined },
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch(async (value) => {
+      if (isResetting()) return;
       const { links, ...rest } = value;
       await form.trigger();
       // A field that doesn't validate yet (an email still being typed) keeps
@@ -50,14 +59,15 @@ function _HeaderForm({
           next[key] = data[key as keyof typeof data];
         }
       }
+      markSent(headerFormValues(next as HeaderData));
       onChange({
         id: "header",
-        data: next as typeof data,
+        data: next as HeaderData,
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   return (
     <>
@@ -221,7 +231,7 @@ export const HeaderForm = () => {
     .filter((position) => position.trim().length > 0);
 
   return (
-    <_HeaderForm
+    <HeaderFormFields
       data={data ?? {}}
       onChange={updateSection}
       experienceTitles={experienceTitles}

@@ -35,31 +35,35 @@ import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-function _AwardsForm({ data, onChange }: FormCompProps<"awards">) {
+function AwardsFormFields({ data, onChange }: FormCompProps<"awards">) {
+  const values = { awards: (data?.awards as any) ?? [] };
   const form = useForm<AwardValues>({
     resolver: zodResolver(awardSchema),
-    defaultValues: {
-      awards: (data?.awards as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const awards = value.awards?.filter((a) => a !== undefined);
       const hasChanged = !isEqual(awards, data.awards);
       if (!hasChanged) return;
+      const sent = structuredClone(awards ?? []);
+      markSent({ awards: sent });
       onChange({
         id: "awards",
         data: {
-          awards: structuredClone(awards ?? []),
+          awards: sent,
         },
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -176,7 +180,7 @@ function AwardItem({ id, form, index, remove }: AwardItemProps) {
           <FormItem>
             <FormLabel>Title</FormLabel>
             <FormControl>
-              <Input {...field} autoFocus placeholder="Employee of the Year" />
+              <Input {...field} placeholder="Employee of the Year" />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -249,7 +253,7 @@ export default function AwardsForm() {
   const awardsStep = stepper.steps.find((step) => step.id === "awards");
   if (!awardsStep) return null;
   return (
-    <_AwardsForm
+    <AwardsFormFields
       data={awardsStep.data ?? { awards: [] }}
       onChange={updateSection}
     />

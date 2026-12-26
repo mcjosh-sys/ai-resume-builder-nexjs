@@ -35,31 +35,35 @@ import { GripHorizontal, Plus, Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useForm, UseFormReturn } from "react-hook-form";
 import { useEditorContext } from "../../contexts/editor-context";
+import { useSectionFormSync } from "../../hooks/use-section-form-sync";
 import { FormCompProps } from "../../types/editor-resume.type";
 
-function _ProjectsForm({ data, onChange }: FormCompProps<"projects">) {
+function ProjectsFormFields({ data, onChange }: FormCompProps<"projects">) {
+  const values = { projects: (data?.projects as any) ?? [] };
   const form = useForm<ProjectValues>({
     resolver: zodResolver(projectSchema),
-    defaultValues: {
-      projects: (data?.projects as any) ?? [],
-    },
+    defaultValues: values,
   });
+  const { markSent, isResetting } = useSectionFormSync(form, values);
 
   useEffect(() => {
     const subscription = form.watch((value) => {
+      if (isResetting()) return;
       const projects = value.projects?.filter((p) => p !== undefined);
       const hasChanged = !isEqual(projects, data.projects);
       if (!hasChanged) return;
+      const sent = structuredClone(projects ?? []);
+      markSent({ projects: sent });
       onChange({
         id: "projects",
         data: {
-          projects: structuredClone(projects ?? []),
+          projects: sent,
         },
       });
     });
 
     return () => subscription.unsubscribe();
-  }, [form, data, onChange]);
+  }, [form, data, onChange, markSent, isResetting]);
 
   const { fields, append, remove, move } = useFieldArray({
     control: form.control,
@@ -177,7 +181,7 @@ function ProjectItem({ id, form, index, remove }: ProjectItemProps) {
           <FormItem>
             <FormLabel>Title</FormLabel>
             <FormControl>
-              <Input {...field} autoFocus placeholder="My Awesome Project" />
+              <Input {...field} placeholder="My Awesome Project" />
             </FormControl>
             <FormMessage />
           </FormItem>
@@ -265,7 +269,7 @@ export default function ProjectsForm() {
   const projectsStep = stepper.steps.find((step) => step.id === "projects");
   if (!projectsStep) return null;
   return (
-    <_ProjectsForm
+    <ProjectsFormFields
       data={projectsStep.data ?? { projects: [] }}
       onChange={updateSection}
     />
