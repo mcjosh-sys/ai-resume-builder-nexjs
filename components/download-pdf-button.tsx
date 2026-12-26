@@ -12,6 +12,7 @@ import {
 } from "@/features/editor/resource/templates";
 import { Step } from "@/features/editor/types/editor-resume.type";
 import { renderReactToHtml } from "@/lib/pdf";
+import { filenameFromDisposition, resumePdfFilename } from "@/lib/filename";
 import { cn, downalodObject } from "@/lib/utils";
 import { Download, Loader2 } from "lucide-react";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -120,7 +121,7 @@ export function DownloadPdfButton({
 
       // Convert response to a blob and trigger browser download
       const blob = await response.blob();
-      const filename = `${templateData.resume.firstName} ${templateData.resume.lastName} - ${templateData.resume.jobTitle?.join?.("_") || "Resume"}.pdf`;
+      const filename = resumePdfFilename(templateData.resume);
       downalodObject(filename, blob);
 
       toast.success("PDF downloaded");
@@ -147,14 +148,9 @@ export function DownloadPdfButton({
 
       // Convert response to a blob and trigger browser download
       const blob = await response.blob();
-      let filename = "resume.pdf";
-      const contentDisposition = response.headers.get("Content-Disposition");
-      if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?([^";]+)"?/);
-        if (filenameMatch && filenameMatch[1]) {
-          filename = filenameMatch[1];
-        }
-      }
+      const filename =
+        filenameFromDisposition(response.headers.get("Content-Disposition")) ??
+        "resume.pdf";
 
       downalodObject(filename, blob);
 
