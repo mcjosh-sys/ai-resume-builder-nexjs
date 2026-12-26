@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Types, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # Same version as local development; `bun test --isolate` needs 1.5.
+          bun-version: 1.5.0
+
+      - run: bun install --frozen-lockfile
+
+      # The Prisma client is gitignored. Generating it reads the schema only;
+      # it never connects, so a placeholder URL is enough.
+      - run: bunx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+
+      - run: bunx tsc --noEmit
+
+      - run: bun run lint
+
+      # tests/setup.ts supplies fake settings and blocks database and network access.
+      - run: bun run test

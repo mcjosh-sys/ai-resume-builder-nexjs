@@ -52,7 +52,7 @@ export function extractListItems(html: string): string[] {
     _html = editorStateToHtml(_html);
   }
 
-  let text = _html
+  const text = _html
     .replace(/```[\w]*\n?/g, "")
     .replace(/```/g, "")
     .trim();

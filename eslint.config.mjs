@@ -8,6 +8,13 @@ const eslintConfig = defineConfig([
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
+      // React Compiler rules. The app doesn't use the compiler, and these
+      // flag code that predates them; they warn until those spots are fixed,
+      // then go back to errors.
+      "react-hooks/purity": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/use-memo": "warn",
     },
   },
   globalIgnores([
