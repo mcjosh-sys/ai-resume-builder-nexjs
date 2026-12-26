@@ -47,3 +47,6 @@ next-env.d.ts
 
 # impeccable review captures (local evidence, regenerated per review)
 /.impeccable/review/*.png
+
+# local working notes (audit findings, scratch)
+/.notes/
